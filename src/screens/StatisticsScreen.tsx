@@ -1,3 +1,4 @@
+import HuntingChart from '../components/statistics/HuntingChart';
 import FoodChart from '../components/statistics/FoodChart';
 import WeightChart from '../components/statistics/WeightChart';
 import { useCallback, useEffect, useState } from 'react';
@@ -324,6 +325,23 @@ export default function StatisticsScreen() {
                     rows={data.food}
                     profiles={summary.profiles}
                     color={color}
+                  />
+                </View>
+                <View style={panel}>
+                  <Text style={title}>
+                    {period === 'All'
+                      ? 'Lifetime hunting records'
+                      : period === 'Season'
+                        ? 'Season hunting records'
+                        : 'Hunting records'}
+                  </Text>
+                  <HuntingChart
+                    key={key + ':' + selected}
+                    rows={data.catches}
+                    profiles={summary.profiles}
+                    color={color}
+                    start={start}
+                    end={end ?? today}
                   />
                 </View>
                 <View style={panel}>

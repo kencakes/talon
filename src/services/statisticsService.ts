@@ -11,7 +11,14 @@ export type Food = {
   grams: number;
   pieces: number;
 };
-type Catch = { id: number; birdId: number; quantity: number; date: string };
+type Catch = {
+  species: string;
+  shared: number;
+  id: number;
+  birdId: number;
+  quantity: number;
+  date: string;
+};
 type Completion = { birdId: number; complete: number };
 export type StatsData = {
   birds: Bird[];
@@ -51,7 +58,8 @@ export async function readStatistics(
       ...dates,
     ),
     db.getAllAsync<Catch>(
-      `SELECT c.id,c.quantity,d.birdId,d.date FROM catches c
+      `SELECT c.id,c.quantity,d.birdId,d.date,coalesce(q.name,'Other quarry') AS species,
+ (EXISTS (SELECT 1 FROM catchParticipants other WHERE other.catchId=c.id AND other.huntingRecordId<>p.huntingRecordId)) AS shared FROM catches c LEFT JOIN quarrySpecies q ON q.id=c.quarrySpeciesId
  JOIN catchParticipants p ON p.catchId=c.id JOIN huntingRecords h ON h.id=p.huntingRecordId
  JOIN dailyLogs d ON d.id=h.dailyLogId WHERE d.date BETWEEN ? AND ?`,
       ...dates,
@@ -136,5 +144,38 @@ export function foodBreakdown(rows: Food[]) {
     average: measured.length
       ? measured.reduce((n, d) => n + d.grams, 0) / measured.length
       : null,
+  };
+}
+
+export function huntingStats(rows: StatsData['catches'], ids: number[]) {
+  const seen = new Set<number>(),
+    days = new Map<string, number>(),
+    months = new Map<string, number>(),
+    species = new Map<string, number>();
+  let total = 0,
+    shared = 0;
+  for (const r of rows) {
+    if (!ids.includes(r.birdId) || seen.has(r.id)) continue;
+    seen.add(r.id);
+    total += r.quantity;
+    if (r.shared) shared += r.quantity;
+    const month = r.date.slice(0, 7);
+    days.set(r.date, (days.get(r.date) ?? 0) + r.quantity);
+    months.set(month, (months.get(month) ?? 0) + r.quantity);
+    species.set(r.species, (species.get(r.species) ?? 0) + r.quantity);
+  }
+  const ranked = [...species].sort(
+    ([a, x], [b, y]) => y - x || a.localeCompare(b),
+  );
+  const best = [...days].sort(([a, x], [b, y]) => y - x || b.localeCompare(a));
+  return {
+    total,
+    shared,
+    months,
+    ranked,
+    dayCount: days.size,
+    best: best[0],
+    ties: best.filter((d) => d[1] === best[0]?.[1]).length,
+    top: ranked.filter((r) => r[1] === ranked[0]?.[1]).map((r) => r[0]),
   };
 }
