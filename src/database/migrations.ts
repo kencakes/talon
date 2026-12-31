@@ -7,7 +7,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
     const row = await db.getFirstAsync<{ user_version: number }>(
       'PRAGMA user_version'
     );
-    if (!row || row.user_version > 3) {
+    if (!row || row.user_version > 4) {
       throw new Error('Unsupported Talon database version.');
     }
 
@@ -39,6 +39,15 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
         );
       }
       await db.execAsync('PRAGMA user_version = 3');
+    }
+    if (row.user_version < 4) {
+      await db.runAsync(
+        "INSERT INTO foodTypes (name, defaultUnit, isActive) VALUES ('Frog','pieces',1) ON CONFLICT(name) DO NOTHING"
+      );
+      await db.runAsync(
+        "INSERT INTO quarrySpecies (name, isActive) VALUES ('Frog',1) ON CONFLICT(name) DO NOTHING"
+      );
+      await db.execAsync('PRAGMA user_version = 4');
     }
   });
 }

@@ -15,7 +15,7 @@ type Props = {
 
 export default function FoodSelector({foodTypes,selectedFoodId,onSelect,disabled=false}: Props) {
   const {colors} = useTheme();
-  const order = ['quail','pigeon','chick','mouse','rat'];
+  const order = ['quail','pigeon','chick','mouse','rat','frog'];
   const rank = (food: FoodType) => {
     const key = getFoodIllustration(food.name);
     return key ? order.indexOf(key) : order.length;
