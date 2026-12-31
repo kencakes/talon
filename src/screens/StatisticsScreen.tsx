@@ -1,3 +1,4 @@
+import PerformanceChart from '../components/statistics/PerformanceChart';
 import HuntingChart from '../components/statistics/HuntingChart';
 import FoodChart from '../components/statistics/FoodChart';
 import WeightChart from '../components/statistics/WeightChart';
@@ -342,6 +343,15 @@ export default function StatisticsScreen() {
                     color={color}
                     start={start}
                     end={end ?? today}
+                  />
+                </View>
+                <View style={panel}>
+                  <Text style={title}>Weight and catches</Text>
+                  <PerformanceChart
+                    key={key + ':' + selected}
+                    profiles={summary.profiles}
+                    catches={data.catches}
+                    color={color}
                   />
                 </View>
                 <View style={panel}>
