@@ -6,6 +6,8 @@ import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 
 import type { BottomTabParamList } from "../navigation/types";
 
+import type { Bird } from "../types";
+
 import Screen from "../components/ui/Screen";
 import Button from "../components/ui/Button";
 
@@ -16,6 +18,8 @@ import DateSelector from "../components/dailyLog/DateSelector";
 import WeighingSection from "../components/dailyLog/WeighingSection";
 
 import FeedingSection from "../components/dailyLog/FeedingSection";
+
+import HuntingSection from "../components/dailyLog/HuntingSection";
 
 import { useTheme } from "../hooks/useTheme";
 import { useBirds } from "../hooks/useBirds";
@@ -143,10 +147,13 @@ export default function DailyLogScreen({ route, navigation }: Props) {
           disabled={busy}
         />
 
+        {/* Daily records */}
+
         {selectedBird ? (
           <DailyLogContent
             key={`${selectedBird.id}-${selectedDate}`}
             birdId={selectedBird.id}
+            birds={birds}
             date={selectedDate}
             onBusyChange={setBusy}
           />
@@ -172,12 +179,15 @@ export default function DailyLogScreen({ route, navigation }: Props) {
 
 type ContentProps = {
   birdId: number;
+  birds: Bird[];
   date: string;
   onBusyChange: (busy: boolean) => void;
 };
 
-function DailyLogContent({ birdId, date, onBusyChange }: ContentProps) {
+function DailyLogContent({ birdId, birds, date, onBusyChange }: ContentProps) {
   const { colors } = useTheme();
+
+  const [feedingRevision, setFeedingRevision] = useState(0);
 
   const {
     weighings,
@@ -214,9 +224,24 @@ function DailyLogContent({ birdId, date, onBusyChange }: ContentProps) {
 
       {/* Feeding */}
 
-      <FeedingSection birdId={birdId} date={date} onBusyChange={onBusyChange} />
+      <FeedingSection
+        key={`feeding-${feedingRevision}`}
+        birdId={birdId}
+        date={date}
+        onBusyChange={onBusyChange}
+      />
 
-      {/* Hunting — Step 7D */}
+      {/* Hunting */}
+
+      <HuntingSection
+        birdId={birdId}
+        birds={birds}
+        date={date}
+        onBusyChange={onBusyChange}
+        onSaved={() => {
+          setFeedingRevision((previous) => previous + 1);
+        }}
+      />
 
       {/* Observations — Step 7E */}
     </View>

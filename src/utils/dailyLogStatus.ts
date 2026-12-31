@@ -4,20 +4,19 @@ type DailyLogStatusParams = {
   hasDailyLog: boolean;
   hasWeighing: boolean;
   hasFeeding: boolean;
-  hasHuntingEntry: boolean;
+  hasHuntingEntry?: boolean;
 };
 
 export function getDailyLogStatus({
   hasDailyLog,
   hasWeighing,
   hasFeeding,
-  hasHuntingEntry,
 }: DailyLogStatusParams): DailyLogStatus {
-  if (!hasDailyLog) {
+  if (!hasDailyLog || (!hasWeighing && !hasFeeding)) {
     return "missing";
   }
 
-  if (hasWeighing && hasFeeding && hasHuntingEntry) {
+  if (hasWeighing && hasFeeding) {
     return "complete";
   }
 

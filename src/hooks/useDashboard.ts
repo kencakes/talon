@@ -44,7 +44,15 @@ export function useDashboard() {
           return;
         }
 
-        setData(result);
+        const filteredResult: DashboardData = {
+          ...result,
+
+          reminders: result.reminders.filter(
+            (reminder) => reminder.type !== "hunting",
+          ),
+        };
+
+        setData(filteredResult);
 
         currentDate.current = result.date;
       } catch (error) {
@@ -73,15 +81,11 @@ export function useDashboard() {
     useCallback(() => {
       void loadDashboard();
 
-      // Refresh when returning to the app
-
       const subscription = AppState.addEventListener("change", (state) => {
         if (state === "active") {
           void loadDashboard();
         }
       });
-
-      // Check whether a new day has started
 
       const interval = setInterval(() => {
         const today = format(new Date(), "yyyy-MM-dd");
