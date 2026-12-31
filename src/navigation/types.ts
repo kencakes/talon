@@ -1,6 +1,15 @@
 export type BottomTabParamList = {
   Home: undefined;
-  DailyLog: undefined;
+
+  DailyLog:
+    | {
+        birdId?: number;
+        date?: string;
+
+        section?: "weighing" | "feeding" | "hunting" | "observations";
+      }
+    | undefined;
+
   Calendar: undefined;
   Statistics: undefined;
   Birds: undefined;
