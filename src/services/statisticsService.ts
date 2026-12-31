@@ -3,7 +3,14 @@ import type { Bounds } from '../utils/statisticsRange';
 
 type Bird = { id: number; name: string };
 type Weight = { birdId: number; date: string; weight: number; time: string };
-type Food = { birdId: number; grams: number; pieces: number };
+export type Food = {
+  date: string;
+  source: 'provided' | 'caught' | null;
+  name: string;
+  birdId: number;
+  grams: number;
+  pieces: number;
+};
 type Catch = { id: number; birdId: number; quantity: number; date: string };
 type Completion = { birdId: number; complete: number };
 export type StatsData = {
@@ -32,11 +39,15 @@ export async function readStatistics(
       ...dates,
     ),
     db.getAllAsync<Food>(
-      `SELECT d.birdId,
- SUM(CASE WHEN f.unit='grams' THEN f.amount ELSE coalesce(f.weightInGrams,0) END) AS grams,
- SUM(CASE WHEN f.unit='pieces' AND f.weightInGrams IS NULL THEN f.amount ELSE 0 END) AS pieces
- FROM feedings f JOIN dailyLogs d ON f.dailyLogId=d.id
- WHERE d.date BETWEEN ? AND ? GROUP BY d.birdId`,
+      `SELECT d.birdId,d.date,f.source,
+ CASE WHEN f.source='caught' THEN coalesce(q.name,'Other quarry') ELSE coalesce(t.name,'Other food') END AS name,
+ CASE WHEN f.unit='grams' THEN f.amount ELSE coalesce(f.weightInGrams,0) END AS grams,
+ CASE WHEN f.unit='pieces' AND f.weightInGrams IS NULL THEN f.amount ELSE 0 END AS pieces
+ FROM dailyLogs d LEFT JOIN feedings f ON f.dailyLogId=d.id
+ LEFT JOIN foodTypes t ON t.id=f.foodTypeId LEFT JOIN catches c ON c.id=f.catchId
+ LEFT JOIN quarrySpecies q ON q.id=c.quarrySpeciesId
+ WHERE d.date BETWEEN ? AND ? AND (f.id IS NOT NULL OR d.noFoodProvided=1)
+ ORDER BY d.date`,
       ...dates,
     ),
     db.getAllAsync<Catch>(
@@ -93,4 +104,37 @@ export function summarize(data: StatsData, selected: number | null) {
     };
   });
   return { totals, profiles };
+}
+
+export function foodBreakdown(rows: Food[]) {
+  type Amount = { grams: number; pieces: number };
+  const days = new Map<string, Amount>(),
+    types = new Map<string, Amount>(),
+    sources = new Map<string, Amount>();
+  const total = { grams: 0, pieces: 0 };
+  function add(map: Map<string, Amount>, key: string, r: Food) {
+    const item = map.get(key) ?? { grams: 0, pieces: 0 };
+    item.grams += r.grams;
+    item.pieces += r.pieces;
+    map.set(key, item);
+  }
+  for (const r of rows) {
+    add(days, r.date, r);
+    if (!r.source) continue;
+    add(types, r.name, r);
+    add(sources, r.source, r);
+    total.grams += r.grams;
+    total.pieces += r.pieces;
+  }
+  const measured = [...days.values()].filter((d) => d.pieces === 0);
+  return {
+    days,
+    types,
+    sources,
+    total,
+    count: measured.length,
+    average: measured.length
+      ? measured.reduce((n, d) => n + d.grams, 0) / measured.length
+      : null,
+  };
 }

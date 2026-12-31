@@ -1,3 +1,4 @@
+import FoodChart from '../components/statistics/FoodChart';
 import WeightChart from '../components/statistics/WeightChart';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -307,14 +308,23 @@ export default function StatisticsScreen() {
                       </Pressable>
                     );
                   })}
-                  <View style={panel}>
-                    <Text style={title}>Weight trend</Text>
-                    <WeightChart
-                      key={key + ':' + selected}
-                      profiles={summary.profiles}
-                      color={color}
-                    />
-                  </View>
+                </View>
+                <View style={panel}>
+                  <Text style={title}>Weight trend</Text>
+                  <WeightChart
+                    key={key + ':' + selected}
+                    profiles={summary.profiles}
+                    color={color}
+                  />
+                </View>
+                <View style={panel}>
+                  <Text style={title}>Food consumption</Text>
+                  <FoodChart
+                    key={key + ':' + selected}
+                    rows={data.food}
+                    profiles={summary.profiles}
+                    color={color}
+                  />
                 </View>
                 <View style={panel}>
                   <Text style={title}>
