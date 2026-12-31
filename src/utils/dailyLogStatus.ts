@@ -1,40 +1,27 @@
-import type { DailyLogStatus } from "../types/dailyLog";
+import type { DailyLogStatus } from '../types/dailyLog';
 
-type DailyLogStatusParams = {
+type Params = {
   hasDailyLog: boolean;
   hasWeighing: boolean;
   hasFeeding: boolean;
   hasHuntingEntry?: boolean;
+  noFoodProvided?: boolean;
+  hasObservations?: boolean;
 };
 
-export function getDailyLogStatus({
-  hasDailyLog,
-  hasWeighing,
-  hasFeeding,
-}: DailyLogStatusParams): DailyLogStatus {
-  if (!hasDailyLog || (!hasWeighing && !hasFeeding)) {
-    return "missing";
-  }
-
-  if (hasWeighing && hasFeeding) {
-    return "complete";
-  }
-
-  return "incomplete";
+export function getDailyLogStatus(p: Params): DailyLogStatus {
+  if (!p.hasDailyLog) return 'missing';
+  const recorded = p.hasFeeding || p.noFoodProvided;
+  if (p.hasWeighing && recorded) return 'complete';
+  return p.hasWeighing || recorded || p.hasObservations || p.hasHuntingEntry
+    ? 'incomplete'
+    : 'missing';
 }
 
-export function getDailyLogStatusLabel(status: DailyLogStatus): string {
-  switch (status) {
-    case "complete":
-      return "Complete";
-
-    case "incomplete":
-      return "Incomplete";
-
-    case "missing":
-      return "Not logged";
-
-    default:
-      return "Unknown";
-  }
+export function getDailyLogStatusLabel(status: DailyLogStatus) {
+  return {
+    complete: 'Complete',
+    incomplete: 'Incomplete',
+    missing: 'Not logged',
+  }[status];
 }

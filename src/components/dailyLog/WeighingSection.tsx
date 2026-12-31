@@ -1,40 +1,21 @@
-import { useState } from "react";
-
+import { useState } from 'react';
+import { View, Text, Alert, Keyboard } from 'react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { Scale, Plus } from 'lucide-react-native';
+import type { Weighing } from '../../types';
+import { useLogDraft } from '../../hooks/useLogDraft';
+import { useTheme } from '../../hooks/useTheme';
+import { getCurrentTime } from '../../utils/dateTime';
+import { formatWeight, formatWeightDifference } from '../../utils/formatWeight';
 import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Alert,
-  Keyboard,
-} from "react-native";
-
-import { useSQLiteContext } from "expo-sqlite";
-
-import { Scale, Save, Plus, Pencil, Trash2, Clock } from "lucide-react-native";
-
-import type { Weighing } from "../../types";
-
-import SectionCard from "../ui/SectionCard";
-import FormInput from "../ui/FormInput";
-import TimeInput from "../ui/TimeInput";
-import Button from "../ui/Button";
-
-import { useTheme } from "../../hooks/useTheme";
-
-import {
-  saveWeighingForDate,
   updateWeighing,
+  saveWeighingForDate,
   deleteWeighing,
-} from "../../services/weighingService";
-
-import { formatWeight, formatWeightDifference } from "../../utils/formatWeight";
-
-import { getCurrentTime } from "../../utils/dateTime";
-
-import { fonts, fontSizes } from "../../theme/typography";
-
-import { spacing, radius } from "../../theme/spacing";
+} from '../../services/weighingService';
+import SectionCard from '../ui/SectionCard';
+import Button from '../ui/Button';
+import FormInput from '../ui/FormInput';
+import TimeInput from '../ui/TimeInput';
 
 type Props = {
   birdId: number;
@@ -43,9 +24,8 @@ type Props = {
   yesterdayWeight: number | null;
   flyingWeight: number | null;
   onSaved: () => Promise<void>;
-  onBusyChange?: (busy: boolean) => void;
+  onBusyChange?: (value: boolean) => void;
 };
-
 export default function WeighingSection({
   birdId,
   date,
@@ -56,451 +36,198 @@ export default function WeighingSection({
   onBusyChange,
 }: Props) {
   const db = useSQLiteContext();
-
   const { colors } = useTheme();
-
-  const [weight, setWeight] = useState("");
-
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<number | null>(null);
   const [time, setTime] = useState(getCurrentTime);
-
-  const [notes, setNotes] = useState("");
-
-  const [saving, setSaving] = useState(false);
-
-  const [editingId, setEditingId] = useState<number | null>(null);
-
-  const [showForm, setShowForm] = useState(weighings.length === 0);
-
-  const normalizedWeight = weight.trim().replace(",", ".");
-
-  const parsedWeight = Number(normalizedWeight);
-
-  const validWeight =
-    /^\d+(\.\d+)?$/.test(normalizedWeight) &&
-    Number.isFinite(parsedWeight) &&
-    parsedWeight > 0;
-
-  const comparisonWeight =
-    showForm && validWeight ? parsedWeight : (weighings[0]?.weight ?? null);
-
-  const yesterdayDifference =
-    comparisonWeight !== null && yesterdayWeight !== null
-      ? comparisonWeight - yesterdayWeight
-      : null;
-
-  const flyingDifference =
-    comparisonWeight !== null && flyingWeight !== null
-      ? comparisonWeight - flyingWeight
-      : null;
-
-  function resetForm() {
-    setWeight("");
-    setTime(getCurrentTime());
-    setNotes("");
-    setEditingId(null);
-    setShowForm(false);
+  const [weight, setWeight] = useState('');
+  const [notes, setNotes] = useState('');
+  const [changed, setChanged] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const visible = open || !weighings.length;
+  useLogDraft('weighing', visible && changed);
+  function form(row?: Weighing, show = true) {
+    setEdit(row?.id ?? null);
+    setTime(row?.time ?? getCurrentTime());
+    setWeight(row ? String(row.weight) : '');
+    setNotes(row?.notes ?? '');
+    setChanged(false);
+    setOpen(show);
   }
-
-  function handleNewWeighing() {
-    resetForm();
-    setShowForm(true);
-  }
-
-  function handleEdit(record: Weighing) {
-    setWeight(String(record.weight));
-    setTime(record.time);
-    setNotes(record.notes ?? "");
-    setEditingId(record.id);
-    setShowForm(true);
-  }
-
-  async function handleSave() {
-    if (saving) {
-      return;
-    }
-
-    if (!validWeight) {
-      Alert.alert("Invalid weight", "Please enter a valid weight in grams.");
-
-      return;
-    }
-
+  const clean = weight.trim().replace(',', '.');
+  const value = Number(clean);
+  const valid =
+    /^\d+(\.\d+)?$/.test(clean) && Number.isFinite(value) && value > 0;
+  const current = visible
+    ? valid
+      ? value
+      : null
+    : (weighings[0]?.weight ?? null);
+  async function save(remove?: number) {
+    if (busy) return;
     Keyboard.dismiss();
-
+    setBusy(true);
+    onBusyChange?.(true);
     try {
-      setSaving(true);
-      onBusyChange?.(true);
-
-      if (editingId !== null) {
-        await updateWeighing(db, editingId, {
-          weight: parsedWeight,
+      if (remove !== undefined) await deleteWeighing(db, remove);
+      else if (edit !== null)
+        await updateWeighing(db, edit, {
           time,
+          weight: value,
           notes: notes.trim() || null,
         });
-      } else {
+      else
         await saveWeighingForDate(
           db,
           birdId,
           date,
           time,
-          parsedWeight,
+          value,
           notes.trim() || null,
         );
-      }
-
-      resetForm();
-
+      form(undefined, false);
       await onSaved();
-    } catch (error) {
-      console.error("Failed to save weighing:", error);
-
-      Alert.alert(
-        "Unable to save weighing",
-        "Please check your information and try again.",
-      );
+    } catch {
+      Alert.alert('Could not update the weighing. Please try again.');
     } finally {
-      setSaving(false);
+      setBusy(false);
       onBusyChange?.(false);
     }
   }
-
-  function handleDelete(record: Weighing) {
-    Alert.alert(
-      "Delete weighing?",
-      `Remove ${formatWeight(record.weight)} recorded at ${record.time}?`,
-      [
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              setSaving(true);
-              onBusyChange?.(true);
-
-              await deleteWeighing(db, record.id);
-
-              resetForm();
-
-              await onSaved();
-            } catch (error) {
-              console.error(error);
-
-              Alert.alert("Unable to delete weighing", "Please try again.");
-            } finally {
-              setSaving(false);
-              onBusyChange?.(false);
-            }
-          },
-        },
-      ],
-    );
-  }
-
+  const comparisons = [
+    ['Yesterday', yesterdayWeight],
+    ['Flying weight', flyingWeight],
+  ] as const;
   return (
     <SectionCard title="Weighing" icon={Scale}>
-      <View style={styles.container}>
-        {/* Weighing form */}
-
-        {showForm && (
-          <View style={styles.form}>
+      <View style={{ gap: 14 }} pointerEvents={busy ? 'none' : 'auto'}>
+        {visible && (
+          <>
             <TimeInput
               label="Time of weighing"
               value={time}
-              onChange={setTime}
-              disabled={saving}
+              onChange={(v) => {
+                setTime(v);
+                setChanged(true);
+              }}
             />
-
             <FormInput
               label="Weight (g)"
-              value={weight}
-              onChangeText={setWeight}
               keyboardType="decimal-pad"
-              placeholder="Enter weight in grams"
-              editable={!saving}
+              value={weight}
+              onChangeText={(v) => {
+                setWeight(v);
+                setChanged(true);
+              }}
             />
-          </View>
+          </>
         )}
-
-        {/* Weight comparisons */}
-
         <View
-          style={[
-            styles.comparisonCard,
-            {
-              backgroundColor: colors.surfaceSecondary,
-            },
-          ]}
+          style={{
+            flexDirection: 'row',
+            backgroundColor: colors.surfaceSecondary,
+            padding: 14,
+            borderRadius: 14,
+          }}
         >
-          <View style={styles.comparison}>
-            <Text
-              style={[styles.comparisonLabel, { color: colors.textSecondary }]}
-            >
-              Yesterday
-            </Text>
-
-            <Text style={[styles.comparisonWeight, { color: colors.text }]}>
-              {formatWeight(yesterdayWeight)}
-            </Text>
-
-            <Text style={[styles.difference, { color: colors.accent }]}>
-              {formatWeightDifference(yesterdayDifference)}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.divider,
-              {
-                backgroundColor: colors.border,
-              },
-            ]}
-          />
-
-          <View style={styles.comparison}>
-            <Text
-              style={[styles.comparisonLabel, { color: colors.textSecondary }]}
-            >
-              Flying weight
-            </Text>
-
-            <Text style={[styles.comparisonWeight, { color: colors.text }]}>
-              {formatWeight(flyingWeight)}
-            </Text>
-
-            <Text style={[styles.difference, { color: colors.accent }]}>
-              {formatWeightDifference(flyingDifference)}
-            </Text>
-          </View>
+          {comparisons.map(([title, reference]) => (
+            <View key={title} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+              <Text style={{ color: colors.textSecondary }}>{title}</Text>
+              <Text style={{ color: colors.text, fontSize: 18 }}>
+                {formatWeight(reference)}
+              </Text>
+              <Text style={{ color: colors.accent }}>
+                {formatWeightDifference(
+                  current !== null && reference !== null
+                    ? current - reference
+                    : null,
+                )}
+              </Text>
+            </View>
+          ))}
         </View>
-
-        {/* Notes and save */}
-
-        {showForm && (
-          <View style={styles.form}>
+        {visible ? (
+          <>
             <FormInput
               label="Weighing notes (optional)"
               value={notes}
-              onChangeText={setNotes}
-              placeholder="Before feeding, after flying..."
-              editable={!saving}
+              onChangeText={(v) => {
+                setNotes(v);
+                setChanged(true);
+              }}
             />
-
             <Button
-              title={editingId !== null ? "Save changes" : "Save weighing"}
-              icon={Save}
-              onPress={handleSave}
-              loading={saving}
-              disabled={!validWeight}
+              title={edit === null ? 'Save weighing' : 'Save changes'}
+              onPress={() => void save()}
+              loading={busy}
+              disabled={!valid}
             />
-
-            {(weighings.length > 0 || editingId !== null) && (
+            {open && (
               <Button
                 title="Cancel"
                 variant="secondary"
-                onPress={resetForm}
-                disabled={saving}
+                onPress={() => form(undefined, false)}
               />
             )}
-          </View>
-        )}
-
-        {/* Saved weighings */}
-
-        {!showForm && (
-          <View style={styles.records}>
-            {weighings.map((record) => (
+          </>
+        ) : (
+          <>
+            {weighings.map((w) => (
               <View
-                key={record.id}
-                style={[
-                  styles.record,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
-                  },
-                ]}
+                key={w.id}
+                style={{
+                  gap: 8,
+                  backgroundColor: colors.background,
+                  padding: 12,
+                  borderRadius: 12,
+                }}
               >
-                <View style={styles.recordContent}>
-                  <Text
-                    style={[styles.recordWeight, { color: colors.primary }]}
-                  >
-                    {formatWeight(record.weight)}
-                  </Text>
-
-                  <View style={styles.timeRow}>
-                    <Clock size={14} color={colors.textSecondary} />
-
-                    <Text
-                      style={[
-                        styles.recordTime,
-                        {
-                          color: colors.textSecondary,
-                        },
-                      ]}
-                    >
-                      {record.time}
-                    </Text>
+                <Text style={{ color: colors.primary, fontSize: 18 }}>
+                  {formatWeight(w.weight)} · {w.time}
+                </Text>
+                {!!w.notes && (
+                  <Text style={{ color: colors.text }}>{w.notes}</Text>
+                )}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      title="Edit"
+                      variant="secondary"
+                      onPress={() => form(w)}
+                    />
                   </View>
-
-                  {record.notes && (
-                    <Text
-                      style={[
-                        styles.recordNotes,
-                        {
-                          color: colors.textSecondary,
-                        },
-                      ]}
-                    >
-                      {record.notes}
-                    </Text>
-                  )}
-                </View>
-
-                <View style={styles.actions}>
-                  <Pressable
-                    accessibilityLabel="Edit weighing"
-                    disabled={saving}
-                    onPress={() => handleEdit(record)}
-                    style={[
-                      styles.actionButton,
-                      {
-                        backgroundColor: colors.primaryLight,
-                      },
-                    ]}
-                  >
-                    <Pencil size={17} color={colors.primary} />
-                  </Pressable>
-
-                  <Pressable
-                    accessibilityLabel="Delete weighing"
-                    disabled={saving}
-                    onPress={() => handleDelete(record)}
-                    style={[
-                      styles.actionButton,
-                      {
-                        backgroundColor: colors.dangerLight,
-                      },
-                    ]}
-                  >
-                    <Trash2 size={17} color={colors.danger} />
-                  </Pressable>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      title="Delete"
+                      variant="danger"
+                      onPress={() =>
+                        Alert.alert(
+                          'Delete weighing?',
+                          formatWeight(w.weight) + ' at ' + w.time,
+                          [
+                            { text: 'Cancel', style: 'cancel' },
+                            {
+                              text: 'Delete',
+                              style: 'destructive',
+                              onPress: () => void save(w.id),
+                            },
+                          ],
+                        )
+                      }
+                    />
+                  </View>
                 </View>
               </View>
             ))}
-
             <Button
-              title={
-                weighings.length > 0 ? "Add another weighing" : "Add weighing"
-              }
               icon={Plus}
+              title="Add another weighing"
               variant="secondary"
-              onPress={handleNewWeighing}
-              disabled={saving}
+              onPress={() => form()}
             />
-          </View>
+          </>
         )}
       </View>
     </SectionCard>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    gap: spacing.md,
-  },
-
-  form: {
-    gap: spacing.md,
-  },
-
-  comparisonCard: {
-    flexDirection: "row",
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
-  },
-
-  comparison: {
-    flex: 1,
-    alignItems: "center",
-    gap: spacing.xxs,
-  },
-
-  comparisonLabel: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.xs,
-    textAlign: "center",
-  },
-
-  comparisonWeight: {
-    fontFamily: fonts.semiBold,
-    fontSize: fontSizes.lg,
-  },
-
-  difference: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.sm,
-  },
-
-  divider: {
-    width: 1,
-    marginVertical: spacing.xxs,
-  },
-
-  records: {
-    gap: spacing.sm,
-  },
-
-  record: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-  },
-
-  recordContent: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-
-  recordWeight: {
-    fontFamily: fonts.heading,
-    fontSize: fontSizes.xl,
-  },
-
-  timeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xxs,
-  },
-
-  recordTime: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.sm,
-  },
-
-  recordNotes: {
-    fontFamily: fonts.regular,
-    fontSize: fontSizes.sm,
-    lineHeight: 19,
-    marginTop: spacing.xxs,
-  },
-
-  actions: {
-    flexDirection: "row",
-    gap: spacing.xs,
-  },
-
-  actionButton: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

@@ -1,675 +1,419 @@
-import { useState } from "react";
-
+import { useLogDraft } from '../../hooks/useLogDraft';
+import { useState, useCallback, useRef } from 'react';
+import { Alert, View, Text, ActivityIndicator, Keyboard } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { Drumstick, Check, Plus } from 'lucide-react-native';
+import type { FoodType, FoodUnit } from '../../types';
+import { useTheme } from '../../hooks/useTheme';
+import { getFoodTypes } from '../../services/foodTypeService';
 import {
-  View,
-  Text,
-  Pressable,
-  StyleSheet,
-  ActivityIndicator,
-  Alert,
-  Keyboard,
-} from "react-native";
-
-import { useSQLiteContext } from "expo-sqlite";
-
+  getFoodDecision,
+  setNoFoodProvided,
+} from '../../services/foodDecision';
 import {
-  Drumstick,
-  Save,
-  Plus,
-  Pencil,
-  Trash2,
-  Clock,
-  Target,
-} from "lucide-react-native";
-
-import type { FoodType, FoodUnit } from "../../types";
-
-import {
+  getFeedingsForDate,
+  calculateFeedingSummary,
   saveProvidedFeeding,
   updateFeeding,
   deleteFeeding,
   type FeedingWithDetails,
-} from "../../services/feedingService";
-
-import { formatFoodAmount, getFoodIllustration } from "../../utils/formatFood";
-
-import { getCurrentTime } from "../../utils/dateTime";
-
-import { useTheme } from "../../hooks/useTheme";
-import { useFeeding } from "../../hooks/useFeeding";
-
-import SectionCard from "../ui/SectionCard";
-import Button from "../ui/Button";
-import FormInput from "../ui/FormInput";
-import TimeInput from "../ui/TimeInput";
-
-import FoodIllustration from "../FoodIllustration";
-
-import FoodSelector from "./FoodSelector";
-import FoodUnitSelector from "./FoodUnitSelector";
-import FeedingSummaryCard from "./FeedingSummaryCard";
-
-import { fonts, fontSizes } from "../../theme/typography";
-
-import { spacing, radius } from "../../theme/spacing";
+} from '../../services/feedingService';
+import { formatFoodAmount, getFoodIllustration } from '../../utils/formatFood';
+import { getCurrentTime } from '../../utils/dateTime';
+import { fonts } from '../../theme/typography';
+import SectionCard from '../ui/SectionCard';
+import Button from '../ui/Button';
+import FormInput from '../ui/FormInput';
+import TimeInput from '../ui/TimeInput';
+import FoodIllustration from '../FoodIllustration';
+import FoodSelector from './FoodSelector';
+import FoodUnitSelector from './FoodUnitSelector';
+import FeedingSummaryCard from './FeedingSummaryCard';
 
 type Props = {
+  revision?: number;
   birdId: number;
   date: string;
   onBusyChange?: (busy: boolean) => void;
 };
-
-function parseAmount(value: string): number {
-  const normalized = value.trim().replace(",", ".");
-
-  if (!/^\d+(\.\d+)?$/.test(normalized)) {
-    return NaN;
-  }
-
-  return Number(normalized);
+function numberValue(value: string) {
+  const clean = value.trim().replace(',', '.');
+  return /^\d+(\.\d+)?$/.test(clean) ? Number(clean) : NaN;
 }
 
-export default function FeedingSection({ birdId, date, onBusyChange }: Props) {
+export default function FeedingSection({
+  birdId,
+  date,
+  onBusyChange,
+  revision: catchRevision,
+}: Props) {
   const db = useSQLiteContext();
   const { colors } = useTheme();
-
-  const {
-    foodTypes,
-    feedings,
-    providedFeedings,
-    caughtFeedings,
-    summary,
-    loading,
-    error,
-    refresh,
-  } = useFeeding(birdId, date);
-
-  const [selectedFoodId, setSelectedFoodId] = useState<number | null>(null);
-
-  const [amount, setAmount] = useState("");
-
-  const [unit, setUnit] = useState<FoodUnit>("grams");
-
-  const [measuredWeight, setMeasuredWeight] = useState("");
-
+  const [foods, setFoods] = useState<FoodType[]>([]);
+  const [rows, setRows] = useState<FeedingWithDetails[]>([]);
+  const [none, setNone] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const revision = useRef(0);
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<number | null>(null);
+  const [food, setFood] = useState<number | null>(null);
+  const [unit, setUnit] = useState<FoodUnit>('grams');
+  const [amount, setAmount] = useState('');
+  const [grams, setGrams] = useState('');
+  const [notes, setNotes] = useState('');
   const [time, setTime] = useState(getCurrentTime);
+  const [changedTime, setChangedTime] = useState(false);
+  useLogDraft(
+    'feeding',
+    !!(
+      edit !== null ||
+      food !== null ||
+      amount ||
+      grams ||
+      notes ||
+      changedTime
+    ),
+  );
+  const provided = rows.filter((r) => r.source === 'provided');
+  const caught = rows.filter((r) => r.source === 'caught');
+  const formVisible = open || (!none && !provided.length);
+  const label = { color: colors.text, fontFamily: fonts.medium };
+  const panel = {
+    backgroundColor: colors.background,
+    padding: 12,
+    borderRadius: 14,
+    gap: 10,
+  };
 
-  const [notes, setNotes] = useState("");
-
-  const [editingId, setEditingId] = useState<number | null>(null);
-
-  const [saving, setSaving] = useState(false);
-
-  const [formOpen, setFormOpen] = useState(false);
-
-  const showForm = formOpen || providedFeedings.length === 0;
-
-  const parsedAmount = parseAmount(amount);
-
-  const validAmount = Number.isFinite(parsedAmount) && parsedAmount > 0;
-
-  const validMeasuredWeight =
-    !measuredWeight.trim() ||
-    (Number.isFinite(parseAmount(measuredWeight)) &&
-      parseAmount(measuredWeight) > 0);
-
-  function resetForm() {
-    setSelectedFoodId(null);
-    setAmount("");
-    setUnit("grams");
-    setMeasuredWeight("");
-    setTime(getCurrentTime());
-    setNotes("");
-    setEditingId(null);
-    setFormOpen(false);
-  }
-
-  function handleSelectFood(food: FoodType) {
-    if (selectedFoodId !== food.id) {
-      setAmount("");
-      setMeasuredWeight("");
-    }
-
-    setSelectedFoodId(food.id);
-    setUnit(food.defaultUnit);
-  }
-
-  function handleUnitChange(newUnit: FoodUnit) {
-    if (newUnit !== unit) {
-      setAmount("");
-      setMeasuredWeight("");
-    }
-
-    setUnit(newUnit);
-  }
-
-  function handleEdit(record: FeedingWithDetails) {
-    setEditingId(record.id);
-
-    setSelectedFoodId(record.foodTypeId);
-
-    setAmount(String(record.amount));
-    setUnit(record.unit);
-
-    setMeasuredWeight(
-      record.unit === "pieces" && record.weightInGrams !== null
-        ? String(record.weightInGrams)
-        : "",
-    );
-
-    setTime(record.time ?? getCurrentTime());
-    setNotes(record.notes ?? "");
-
-    setFormOpen(true);
-  }
-
-  async function handleSave() {
-    if (saving) {
-      return;
-    }
-
-    if (selectedFoodId === null) {
-      Alert.alert("Select food", "Please select a food type.");
-
-      return;
-    }
-
-    if (!validAmount) {
-      Alert.alert("Invalid amount", "Please enter a valid quantity.");
-
-      return;
-    }
-
-    if (unit === "pieces" && !validMeasuredWeight) {
-      Alert.alert("Invalid weight", "Please enter a valid measured weight.");
-
-      return;
-    }
-
-    Keyboard.dismiss();
-
-    const weightInGrams =
-      unit === "grams"
-        ? parsedAmount
-        : measuredWeight.trim()
-          ? parseAmount(measuredWeight)
-          : null;
-
+  const reload = useCallback(async () => {
+    const id = ++revision.current;
     try {
-      setSaving(true);
-      onBusyChange?.(true);
+      const [list, entries, choice] = await Promise.all([
+        getFoodTypes(db),
+        getFeedingsForDate(db, birdId, date),
+        getFoodDecision(db, birdId, date),
+      ]);
+      if (id !== revision.current) return;
+      setFoods(list);
+      setRows(entries);
+      setNone(!!choice?.noFoodProvided);
+      setError(false);
+      setReady(true);
+    } catch (e) {
+      console.warn(e);
+      if (id === revision.current) setError(true);
+    }
+  }, [db, birdId, date]);
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+      return () => {
+        revision.current++;
+      };
+    }, [reload, catchRevision]),
+  );
 
-      if (editingId !== null) {
-        await updateFeeding(db, editingId, {
-          foodTypeId: selectedFoodId,
-          amount: parsedAmount,
-          unit,
-          weightInGrams,
-          time,
-          notes: notes.trim() || null,
-        });
-      } else {
-        await saveProvidedFeeding(
-          db,
-          birdId,
-          date,
-          selectedFoodId,
-          parsedAmount,
-          unit,
-          time,
-          weightInGrams,
-          notes.trim() || null,
-        );
-      }
-
-      resetForm();
-
-      await refresh();
-    } catch (error) {
-      console.error("Unable to save feeding:", error);
-
+  function start(row?: FeedingWithDetails) {
+    setChangedTime(false);
+    setOpen(true);
+    setEdit(row?.id ?? null);
+    setFood(row?.foodTypeId ?? null);
+    setAmount(row ? String(row.amount) : '');
+    setUnit(row?.unit ?? 'grams');
+    setGrams(
+      row?.unit === 'pieces' && row.weightInGrams != null
+        ? String(row.weightInGrams)
+        : '',
+    );
+    setTime(row?.time ?? getCurrentTime());
+    setNotes(row?.notes ?? '');
+  }
+  async function write(action: () => Promise<unknown>) {
+    if (busy) return;
+    setBusy(true);
+    onBusyChange?.(true);
+    Keyboard.dismiss();
+    try {
+      await action();
+      start();
+      setOpen(false);
+      await reload();
+    } catch (e) {
+      console.warn(e);
       Alert.alert(
-        "Unable to save feeding",
-        "Please check your information and try again.",
+        'Could not save this change',
+        'Please check the entry and try again.',
       );
     } finally {
-      setSaving(false);
+      setBusy(false);
       onBusyChange?.(false);
     }
   }
-
-  function handleDelete(record: FeedingWithDetails) {
-    Alert.alert(
-      "Delete feeding?",
-      `Remove ${record.foodName ?? "this feeding"} from the daily log?`,
-      [
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-        {
-          text: "Delete",
-          style: "destructive",
-
-          onPress: async () => {
-            try {
-              setSaving(true);
-              onBusyChange?.(true);
-
-              await deleteFeeding(db, record.id);
-
-              resetForm();
-
-              await refresh();
-            } catch (error) {
-              console.error(error);
-
-              Alert.alert("Unable to delete feeding", "Please try again.");
-            } finally {
-              setSaving(false);
-              onBusyChange?.(false);
-            }
-          },
-        },
-      ],
-    );
+  function markNone() {
+    const confirm = () => {
+      void write(() => setNoFoodProvided(db, birdId, date, true));
+    };
+    if (food !== null || amount || notes || grams || changedTime) {
+      Alert.alert(
+        'Discard the unfinished feeding?',
+        'Saved catches will stay in the log.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Discard and mark none', onPress: confirm },
+        ],
+      );
+    } else confirm();
   }
-
-  if (loading) {
+  function save() {
+    if (food === null) return;
+    const value = numberValue(amount);
+    const weight =
+      unit === 'grams' ? value : grams.trim() ? numberValue(grams) : null;
+    if (
+      !Number.isFinite(value) ||
+      value <= 0 ||
+      (weight !== null && (!Number.isFinite(weight) || weight <= 0))
+    ) {
+      Alert.alert('Enter a positive quantity and check the measured weight.');
+      return;
+    }
+    const note = notes.trim() || null;
+    if (edit === null) {
+      void write(() =>
+        saveProvidedFeeding(
+          db,
+          birdId,
+          date,
+          food,
+          value,
+          unit,
+          time,
+          weight,
+          note,
+        ),
+      );
+    } else {
+      void write(() =>
+        updateFeeding(db, edit, {
+          foodTypeId: food,
+          amount: value,
+          unit,
+          time,
+          weightInGrams: weight,
+          notes: note,
+        }),
+      );
+    }
+  }
+  if (error && !ready)
+    return (
+      <SectionCard title="Feeding" icon={Drumstick}>
+        <Button title="Retry loading feedings" onPress={reload} />
+      </SectionCard>
+    );
+  if (!ready)
     return (
       <SectionCard title="Feeding" icon={Drumstick}>
         <ActivityIndicator color={colors.primary} />
       </SectionCard>
     );
-  }
-
-  if (error) {
-    return (
-      <SectionCard title="Feeding" icon={Drumstick}>
-        <View style={styles.container}>
-          <Text style={{ color: colors.danger }}>{error}</Text>
-
-          <Button title="Try again" onPress={refresh} />
-        </View>
-      </SectionCard>
-    );
-  }
 
   return (
     <SectionCard title="Feeding" icon={Drumstick}>
-      <View style={styles.container}>
-        {/* Provided food form */}
-
-        {showForm && (
-          <View style={styles.form}>
-            <TimeInput
-              label="Feeding time"
-              value={time}
-              onChange={setTime}
-              disabled={saving}
-            />
-
-            <FoodSelector
-              foodTypes={foodTypes}
-              selectedFoodId={selectedFoodId}
-              onSelect={handleSelectFood}
-              disabled={saving}
-            />
-
-            {selectedFoodId !== null && (
-              <>
-                <FoodUnitSelector
-                  value={unit}
-                  onChange={handleUnitChange}
-                  disabled={saving}
-                />
-
-                <FormInput
-                  label={unit === "grams" ? "Amount (g)" : "Number of pieces"}
-                  placeholder={
-                    unit === "grams"
-                      ? "Enter amount in grams"
-                      : "Enter quantity"
-                  }
-                  value={amount}
-                  onChangeText={setAmount}
-                  keyboardType="decimal-pad"
-                  editable={!saving}
-                />
-
-                {unit === "pieces" && (
-                  <FormInput
-                    label="Total measured weight (g) — optional"
-                    placeholder="Combined weight of all pieces"
-                    value={measuredWeight}
-                    onChangeText={setMeasuredWeight}
-                    keyboardType="decimal-pad"
-                    editable={!saving}
-                  />
-                )}
-
-                <FormInput
-                  label="Feeding notes (optional)"
-                  placeholder="Additional observations..."
-                  value={notes}
-                  onChangeText={setNotes}
-                  editable={!saving}
-                />
-              </>
-            )}
-
-            <Button
-              title={editingId !== null ? "Save changes" : "Save feeding"}
-              icon={Save}
-              onPress={handleSave}
-              loading={saving}
-              disabled={
-                selectedFoodId === null ||
-                !validAmount ||
-                (unit === "pieces" && !validMeasuredWeight)
-              }
-            />
-
-            {providedFeedings.length > 0 && (
+      <View style={{ gap: 16 }} pointerEvents={busy ? 'none' : 'auto'}>
+        {error && <Button title="Retry loading feedings" onPress={reload} />}
+        {none && (
+          <View style={panel}>
+            <Text style={label}>No food provided</Text>
+            <Text style={{ color: colors.textSecondary }}>
+              Food eaten from catches is recorded separately.
+            </Text>
+            {!open && (
               <Button
-                title="Cancel"
+                title="Undo"
                 variant="secondary"
-                onPress={resetForm}
-                disabled={saving}
+                onPress={() =>
+                  void write(() => setNoFoodProvided(db, birdId, date, false))
+                }
               />
             )}
           </View>
         )}
 
-        {/* Saved provided food */}
-
-        {!showForm && (
-          <View style={styles.records}>
-            {providedFeedings.map((record) => {
-              const illustration = getFoodIllustration(record.foodName ?? "");
-
-              return (
-                <View
-                  key={record.id}
-                  style={[
-                    styles.record,
-                    {
-                      backgroundColor: colors.background,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <View style={styles.recordHeader}>
-                    <View style={styles.illustration}>
-                      {illustration ? (
-                        <FoodIllustration food={illustration} size={54} />
-                      ) : (
-                        <Drumstick
-                          size={28}
-                          strokeWidth={1.5}
-                          color={colors.primary}
-                        />
-                      )}
-                    </View>
-
-                    <View style={styles.details}>
-                      <Text
-                        style={[styles.foodName, { color: colors.primary }]}
-                      >
-                        {record.foodName}
-                      </Text>
-
-                      <Text style={[styles.amount, { color: colors.text }]}>
-                        {formatFoodAmount(record.amount, record.unit)}
-                      </Text>
-
-                      {record.unit === "pieces" &&
-                        record.weightInGrams !== null && (
-                          <Text
-                            style={[
-                              styles.secondaryText,
-                              {
-                                color: colors.textSecondary,
-                              },
-                            ]}
-                          >
-                            {record.weightInGrams} g total
-                          </Text>
-                        )}
-
-                      {record.time && (
-                        <View style={styles.timeRow}>
-                          <Clock size={13} color={colors.textSecondary} />
-
-                          <Text
-                            style={[
-                              styles.secondaryText,
-                              {
-                                color: colors.textSecondary,
-                              },
-                            ]}
-                          >
-                            {record.time}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                  </View>
-
-                  {record.notes && (
-                    <Text
-                      style={[styles.notes, { color: colors.textSecondary }]}
-                    >
-                      {record.notes}
-                    </Text>
-                  )}
-
-                  <View style={styles.actions}>
-                    <Pressable
-                      accessibilityLabel="Edit feeding"
-                      disabled={saving}
-                      onPress={() => handleEdit(record)}
-                      style={[
-                        styles.actionButton,
-                        {
-                          backgroundColor: colors.primaryLight,
-                        },
-                      ]}
-                    >
-                      <Pencil size={16} color={colors.primary} />
-
-                      <Text
-                        style={[styles.actionText, { color: colors.primary }]}
-                      >
-                        Edit
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      accessibilityLabel="Delete feeding"
-                      disabled={saving}
-                      onPress={() => handleDelete(record)}
-                      style={[
-                        styles.actionButton,
-                        {
-                          backgroundColor: colors.dangerLight,
-                        },
-                      ]}
-                    >
-                      <Trash2 size={16} color={colors.danger} />
-
-                      <Text
-                        style={[styles.actionText, { color: colors.danger }]}
-                      >
-                        Delete
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              );
-            })}
-
-            <Button
-              title="Add another feeding"
-              icon={Plus}
-              variant="secondary"
-              disabled={saving}
-              onPress={() => {
-                resetForm();
-                setFormOpen(true);
-              }}
-            />
-          </View>
+        {!none && !provided.length && (
+          <Button
+            title="No food provided"
+            icon={Check}
+            variant="secondary"
+            onPress={markNone}
+          />
         )}
 
-        {/* Food consumed from catches */}
-
-        {caughtFeedings.length > 0 && (
-          <View style={styles.records}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Food from catches
-            </Text>
-
-            {caughtFeedings.map((record) => (
-              <View
-                key={record.id}
-                style={[
-                  styles.caughtRecord,
-                  {
-                    backgroundColor: colors.surfaceSecondary,
-                  },
-                ]}
-              >
-                <Target size={18} color={colors.primary} />
-
-                <Text style={[styles.caughtName, { color: colors.text }]}>
-                  {record.quarryName ?? "Catch"}
-                </Text>
-
-                <Text style={[styles.caughtAmount, { color: colors.primary }]}>
-                  {formatFoodAmount(record.amount, record.unit)}
-                </Text>
+        {!formVisible &&
+          provided.map((row) => {
+            const art = getFoodIllustration(row.foodName ?? '');
+            return (
+              <View style={panel} key={row.id}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                  }}
+                >
+                  {art && <FoodIllustration food={art} size={52} />}
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={label}>
+                      {row.foodName} · {formatFoodAmount(row.amount, row.unit)}
+                    </Text>
+                    {row.unit === 'pieces' && row.weightInGrams !== null && (
+                      <Text style={label}>{row.weightInGrams} g total</Text>
+                    )}
+                    {!!row.time && (
+                      <Text style={{ color: colors.textSecondary }}>
+                        {row.time}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+                {!!row.notes && <Text style={label}>{row.notes}</Text>}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      title="Edit"
+                      variant="secondary"
+                      onPress={() => start(row)}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      title="Delete"
+                      variant="danger"
+                      onPress={() =>
+                        Alert.alert(
+                          'Delete feeding?',
+                          row.foodName ?? 'Provided food',
+                          [
+                            { text: 'Cancel', style: 'cancel' },
+                            {
+                              text: 'Delete',
+                              style: 'destructive',
+                              onPress: () =>
+                                void write(() => deleteFeeding(db, row.id)),
+                            },
+                          ],
+                        )
+                      }
+                    />
+                  </View>
+                </View>
               </View>
+            );
+          })}
+
+        {formVisible ? (
+          <>
+            {none && (
+              <Text style={label}>
+                Saving a feeding will clear “No food provided”.
+              </Text>
+            )}
+            <TimeInput
+              label="Feeding time"
+              value={time}
+              onChange={(value) => {
+                setTime(value);
+                setChangedTime(true);
+              }}
+            />
+            <FoodSelector
+              foodTypes={foods}
+              selectedFoodId={food}
+              onSelect={(item) => {
+                if (item.id !== food) {
+                  setAmount('');
+                  setGrams('');
+                  setFood(item.id);
+                  setUnit(item.defaultUnit);
+                }
+              }}
+            />
+            {food !== null && (
+              <>
+                <FoodUnitSelector
+                  value={unit}
+                  onChange={(next) => {
+                    if (next !== unit) {
+                      setUnit(next);
+                      setAmount('');
+                      setGrams('');
+                    }
+                  }}
+                />
+                <FormInput
+                  label={unit === 'grams' ? 'Amount (g)' : 'Number of pieces'}
+                  keyboardType="decimal-pad"
+                  value={amount}
+                  onChangeText={setAmount}
+                />
+                {unit === 'pieces' && (
+                  <FormInput
+                    label="Total measured weight (g, optional)"
+                    keyboardType="decimal-pad"
+                    value={grams}
+                    onChangeText={setGrams}
+                  />
+                )}
+                <FormInput
+                  label="Feeding notes (optional)"
+                  value={notes}
+                  onChangeText={setNotes}
+                />
+                <Button
+                  title={edit === null ? 'Save feeding' : 'Save changes'}
+                  onPress={save}
+                  loading={busy}
+                  disabled={!amount.trim()}
+                />
+              </>
+            )}
+            {open && (
+              <Button
+                title="Cancel"
+                variant="secondary"
+                onPress={() => {
+                  start();
+                  setOpen(false);
+                }}
+              />
+            )}
+          </>
+        ) : (
+          <Button
+            icon={Plus}
+            title={none ? 'Record provided food' : 'Add another feeding'}
+            variant="secondary"
+            onPress={() => start()}
+          />
+        )}
+
+        {caught.length > 0 && (
+          <View style={panel}>
+            <Text style={label}>Food from catches</Text>
+            {caught.map((row) => (
+              <Text key={row.id} style={label}>
+                {row.quarryName} · {formatFoodAmount(row.amount, row.unit)}
+              </Text>
             ))}
           </View>
         )}
-
-        {/* Daily consumption summary */}
-
-        {feedings.length > 0 && !showForm && (
-          <FeedingSummaryCard summary={summary} />
+        {rows.length > 0 && (
+          <FeedingSummaryCard summary={calculateFeedingSummary(rows)} />
         )}
       </View>
     </SectionCard>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    gap: spacing.lg,
-  },
-
-  form: {
-    gap: spacing.lg,
-  },
-
-  records: {
-    gap: spacing.sm,
-  },
-
-  record: {
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    gap: spacing.sm,
-  },
-
-  recordHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-  },
-
-  illustration: {
-    width: 60,
-    height: 60,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  details: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-
-  foodName: {
-    fontFamily: fonts.heading,
-    fontSize: fontSizes.xl,
-  },
-
-  amount: {
-    fontFamily: fonts.semiBold,
-    fontSize: fontSizes.md,
-  },
-
-  secondaryText: {
-    fontFamily: fonts.regular,
-    fontSize: fontSizes.sm,
-  },
-
-  timeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xxs,
-  },
-
-  notes: {
-    fontFamily: fonts.regular,
-    fontSize: fontSizes.sm,
-    lineHeight: 20,
-  },
-
-  actions: {
-    flexDirection: "row",
-    gap: spacing.xs,
-  },
-
-  actionButton: {
-    flex: 1,
-    minHeight: 40,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.sm,
-    gap: spacing.xs,
-  },
-
-  actionText: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.sm,
-  },
-
-  sectionTitle: {
-    fontFamily: fonts.heading,
-    fontSize: fontSizes.lg,
-  },
-
-  caughtRecord: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-  },
-
-  caughtName: {
-    flex: 1,
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.sm,
-  },
-
-  caughtAmount: {
-    fontFamily: fonts.semiBold,
-    fontSize: fontSizes.md,
-  },
-});
