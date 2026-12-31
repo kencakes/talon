@@ -1,3 +1,5 @@
+import FoodIllustration from '../FoodIllustration';
+import { getFoodIllustration } from '../../utils/formatFood';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -18,6 +20,8 @@ function cell(name: string) {
 }
 
 export function QuarryIllustration({ name, size = 56 }: { name: string; size?: number }) {
+  const animal = getFoodIllustration(name);
+  if (animal === "mouse" || animal === "rat") return <FoodIllustration food={animal} size={size} />;
   const index = cell(name);
   return (
     <View style={{ width: size, height: size, overflow: 'hidden' }}>

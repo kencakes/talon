@@ -1,18 +1,10 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
-
-import { Check, Drumstick } from "lucide-react-native";
-
-import type { FoodType } from "../../types";
-
-import FoodIllustration from "../FoodIllustration";
-
-import { getFoodIllustration } from "../../utils/formatFood";
-
-import { useTheme } from "../../hooks/useTheme";
-
-import { fonts, fontSizes } from "../../theme/typography";
-
-import { spacing, radius } from "../../theme/spacing";
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Check, Drumstick } from 'lucide-react-native';
+import type { FoodType } from '../../types';
+import FoodIllustration from '../FoodIllustration';
+import { getFoodIllustration } from '../../utils/formatFood';
+import { useTheme } from '../../hooks/useTheme';
+import { fonts } from '../../theme/typography';
 
 type Props = {
   foodTypes: FoodType[];
@@ -21,200 +13,45 @@ type Props = {
   disabled?: boolean;
 };
 
-export default function FoodSelector({
-  foodTypes,
-  selectedFoodId,
-  onSelect,
-  disabled = false,
-}: Props) {
-  const { colors } = useTheme();
-
-  const illustratedFoods = foodTypes.filter(
-    (food) => getFoodIllustration(food.name) !== null,
-  );
-
-  const customFoods = foodTypes.filter(
-    (food) => getFoodIllustration(food.name) === null,
-  );
-
+export default function FoodSelector({foodTypes,selectedFoodId,onSelect,disabled=false}: Props) {
+  const {colors} = useTheme();
+  const order = ['quail','pigeon','chick','mouse','rat'];
+  const rank = (food: FoodType) => {
+    const key = getFoodIllustration(food.name);
+    return key ? order.indexOf(key) : order.length;
+  };
   return (
-    <View style={styles.container}>
-      <Text style={[styles.label, { color: colors.text }]}>Food type</Text>
-
-      {/* Illustrated food options */}
-
-      <View style={styles.foodRow}>
-        {illustratedFoods.map((food) => {
-          const selected = selectedFoodId === food.id;
-
-          const illustration = getFoodIllustration(food.name);
-
+    <View style={{gap:12}}>
+      <Text style={{fontFamily:fonts.medium,fontSize:13,color:colors.text}}>Food type</Text>
+      <View style={s.grid}>
+        {[...foodTypes].sort((a,b)=>rank(a)-rank(b)).map(food=>{
+          const art = getFoodIllustration(food.name);
+          const active = selectedFoodId === food.id;
           return (
-            <Pressable
-              key={food.id}
-              accessibilityRole="radio"
-              accessibilityState={{
-                checked: selected,
-              }}
-              disabled={disabled}
-              onPress={() => onSelect(food)}
-              style={({ pressed }) => [
-                styles.foodCard,
-                {
-                  backgroundColor: selected
-                    ? colors.primaryLight
-                    : colors.background,
-
-                  borderColor: selected ? colors.primary : colors.border,
-
-                  opacity: pressed ? 0.75 : 1,
-                },
-              ]}
-            >
-              {selected && (
-                <View
-                  style={[
-                    styles.checkmark,
-                    {
-                      backgroundColor: colors.primary,
-                    },
-                  ]}
-                >
-                  <Check
-                    size={12}
-                    strokeWidth={2.5}
-                    color={colors.primaryForeground}
-                  />
-                </View>
-              )}
-
-              {illustration && (
-                <FoodIllustration food={illustration} size={68} />
-              )}
-
-              <Text
-                style={[
-                  styles.foodName,
-                  {
-                    color: selected ? colors.primary : colors.text,
-                  },
-                ]}
-              >
-                {food.name}
-              </Text>
+            <Pressable key={food.id} accessibilityRole="radio"
+              accessibilityState={{checked:active,disabled}} disabled={disabled}
+              onPress={()=>onSelect(food)}
+              style={({pressed})=>[s.tile,{
+                backgroundColor:active ? colors.primaryLight : colors.background,
+                borderColor:active ? colors.primary : colors.border,
+                opacity:pressed ? 0.75 : 1,
+              }]}>
+              {active && <Check size={15} color={colors.primary} style={s.check}/>}
+              {art ? <FoodIllustration food={art} size={56}/> :
+                <Drumstick color={colors.primary} size={28}/>}
+              <Text style={[s.label,{color:active ? colors.primary : colors.text}]}>{food.name}</Text>
             </Pressable>
           );
         })}
       </View>
-
-      {/* Custom food options */}
-
-      {customFoods.length > 0 && (
-        <View style={styles.customFoods}>
-          {customFoods.map((food) => {
-            const selected = selectedFoodId === food.id;
-
-            return (
-              <Pressable
-                key={food.id}
-                disabled={disabled}
-                accessibilityRole="radio"
-                accessibilityState={{
-                  checked: selected,
-                }}
-                onPress={() => onSelect(food)}
-                style={[
-                  styles.customFood,
-                  {
-                    backgroundColor: selected
-                      ? colors.primaryLight
-                      : colors.background,
-
-                    borderColor: selected ? colors.primary : colors.border,
-                  },
-                ]}
-              >
-                <Drumstick size={17} strokeWidth={1.7} color={colors.primary} />
-
-                <Text style={[styles.customFoodName, { color: colors.text }]}>
-                  {food.name}
-                </Text>
-
-                {selected && <Check size={16} color={colors.primary} />}
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    gap: spacing.sm,
-  },
-
-  label: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.sm,
-  },
-
-  foodRow: {
-    flexDirection: "row",
-    gap: spacing.xs,
-  },
-
-  foodCard: {
-    flex: 1,
-    minHeight: 125,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xxs,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    gap: spacing.xs,
-    position: "relative",
-  },
-
-  checkmark: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    width: 19,
-    height: 19,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 2,
-  },
-
-  foodName: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.xs,
-    textAlign: "center",
-    minHeight: 30,
-  },
-
-  customFoods: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.xs,
-  },
-
-  customFood: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    borderWidth: 1,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-  },
-
-  customFoodName: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.sm,
-  },
+const s = StyleSheet.create({
+  grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',columnGap:6,rowGap:10},
+  tile:{width:'31%',minHeight:108,borderWidth:1.5,borderRadius:14,alignItems:'center',
+    justifyContent:'center',paddingTop:16,paddingBottom:8,gap:6,overflow:'hidden'},
+  label:{fontFamily:fonts.medium,fontSize:12,textAlign:'center'},
+  check:{position:'absolute',right:5,top:4},
 });
