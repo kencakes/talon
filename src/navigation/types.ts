@@ -1,0 +1,12 @@
+export type BottomTabParamList = {
+  Home: undefined;
+  DailyLog: undefined;
+  Calendar: undefined;
+  Statistics: undefined;
+  Birds: undefined;
+};
+
+export type RootStackParamList = {
+  MainTabs: undefined;
+  Settings: undefined;
+};
