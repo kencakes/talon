@@ -9,7 +9,13 @@ import {
 
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
-import { Feather, Fingerprint, Scale, NotebookPen } from "lucide-react-native";
+import {
+  Feather,
+  Fingerprint,
+  Scale,
+  NotebookPen,
+  ChevronRight,
+} from "lucide-react-native";
 
 import { format, parseISO, isValid } from "date-fns";
 
@@ -41,7 +47,7 @@ function formatDate(date: string | null): string | null {
   return isValid(parsedDate) ? format(parsedDate, "d MMMM yyyy") : null;
 }
 
-export default function BirdProfileScreen({ route }: Props) {
+export default function BirdProfileScreen({ route, navigation }: Props) {
   const { birdId } = route.params;
 
   const { colors } = useTheme();
@@ -150,7 +156,30 @@ export default function BirdProfileScreen({ route }: Props) {
 
         {/* Flying weight */}
 
-        <SectionCard title="Flying weight" icon={Scale}>
+        <SectionCard
+          title="Flying weight"
+          icon={Scale}
+          action={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Manage flying weight"
+              hitSlop={12}
+              onPress={() =>
+                navigation.navigate("FlyingWeight", {
+                  birdId: bird.id,
+                  birdName: bird.name,
+                })
+              }
+              style={styles.manageButton}
+            >
+              <Text style={[styles.manageText, { color: colors.primary }]}>
+                Manage
+              </Text>
+
+              <ChevronRight size={17} color={colors.primary} />
+            </Pressable>
+          }
+        >
           {flyingWeight ? (
             <View style={styles.weightContainer}>
               <Text style={[styles.weight, { color: colors.primary }]}>
@@ -164,6 +193,14 @@ export default function BirdProfileScreen({ route }: Props) {
               >
                 Since {formatDate(flyingWeight.startDate)}
               </Text>
+
+              {flyingWeight.notes && (
+                <Text
+                  style={[styles.weightNotes, { color: colors.textSecondary }]}
+                >
+                  {flyingWeight.notes}
+                </Text>
+              )}
             </View>
           ) : (
             <Text style={[styles.body, { color: colors.textSecondary }]}>
@@ -243,6 +280,18 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
 
+  manageButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingVertical: spacing.xxs,
+  },
+
+  manageText: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.sm,
+  },
+
   weightContainer: {
     gap: spacing.xxs,
   },
@@ -260,6 +309,13 @@ const styles = StyleSheet.create({
   weightDate: {
     fontFamily: fonts.regular,
     fontSize: fontSizes.sm,
+  },
+
+  weightNotes: {
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.sm,
+    lineHeight: 20,
+    marginTop: spacing.xs,
   },
 
   body: {

@@ -1,3 +1,5 @@
+import { Pressable } from "react-native";
+
 import {
   NavigationContainer,
   DefaultTheme,
@@ -8,14 +10,14 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { StatusBar } from "expo-status-bar";
 
-import { Pressable } from "react-native";
-
 import { Pencil } from "lucide-react-native";
 
 import BottomTabNavigator from "./BottomTabNavigator";
+
 import SettingsScreen from "../screens/SettingsScreen";
 import BirdProfileScreen from "../screens/BirdProfileScreen";
 import EditBirdProfileScreen from "../screens/EditBirdProfileScreen";
+import FlyingWeightScreen from "../screens/FlyingWeightScreen";
 
 import type { RootStackParamList } from "./types";
 
@@ -106,6 +108,14 @@ export default function AppNavigator() {
           component={EditBirdProfileScreen}
           options={{
             title: "Edit profile",
+          }}
+        />
+
+        <Stack.Screen
+          name="FlyingWeight"
+          component={FlyingWeightScreen}
+          options={{
+            title: "Flying weight",
           }}
         />
       </Stack.Navigator>

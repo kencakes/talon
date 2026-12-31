@@ -17,4 +17,9 @@ export type RootStackParamList = {
   EditBirdProfile: {
     birdId: number;
   };
+
+  FlyingWeight: {
+    birdId: number;
+    birdName: string;
+  };
 };
