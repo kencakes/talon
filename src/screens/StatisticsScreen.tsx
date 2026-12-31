@@ -1,3 +1,4 @@
+import WeightChart from '../components/statistics/WeightChart';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -306,6 +307,14 @@ export default function StatisticsScreen() {
                       </Pressable>
                     );
                   })}
+                  <View style={panel}>
+                    <Text style={title}>Weight trend</Text>
+                    <WeightChart
+                      key={key + ':' + selected}
+                      profiles={summary.profiles}
+                      color={color}
+                    />
+                  </View>
                 </View>
                 <View style={panel}>
                   <Text style={title}>
