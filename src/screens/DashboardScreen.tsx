@@ -16,7 +16,6 @@ import type {
 import type { DashboardReminder } from "../types/dashboard";
 
 import Screen from "../components/ui/Screen";
-
 import Button from "../components/ui/Button";
 
 import DashboardHeader from "../components/dashboard/DashboardHeader";
@@ -25,11 +24,13 @@ import DashboardBirdCard from "../components/dashboard/DashboardBirdCard";
 
 import TodaySummary from "../components/dashboard/TodaySummary";
 
-import DashboardReminders from "../components/dashboard/DashhboardReminders";
+import DashboardReminders from "../components/dashboard/DashboardReminders";
 
 import { useTheme } from "../hooks/useTheme";
 
 import { useDashboard } from "../hooks/useDashboard";
+
+import { getTodayDate } from "../utils/dateTime";
 
 import { fonts, fontSizes } from "../theme/typography";
 
@@ -64,7 +65,11 @@ export default function DashboardScreen({ navigation }: Props) {
       return;
     }
 
-    navigation.navigate("DailyLog");
+    navigation.navigate("DailyLog", {
+      birdId: reminder.birdId,
+      date: getTodayDate(),
+      section: reminder.type,
+    });
   }
 
   if (loading && !data) {
@@ -106,14 +111,12 @@ export default function DashboardScreen({ navigation }: Props) {
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <View style={styles.container}>
-        {/* Header */}
+        {/* Watercolour header */}
 
         <DashboardHeader
           date={data.date}
           onSettingsPress={() => navigation.navigate("Settings")}
         />
-
-        {/* Refresh error */}
 
         {error && (
           <View
@@ -156,7 +159,13 @@ export default function DashboardScreen({ navigation }: Props) {
                       birdId: entry.bird.id,
                     })
                   }
-                  onLogPress={() => navigation.navigate("DailyLog")}
+                  onLogPress={() =>
+                    navigation.navigate("DailyLog", {
+                      birdId: entry.bird.id,
+                      date: getTodayDate(),
+                      section: "weighing",
+                    })
+                  }
                 />
               ))}
             </View>
@@ -179,12 +188,16 @@ export default function DashboardScreen({ navigation }: Props) {
           )}
         </View>
 
-        {/* Quick entry */}
+        {/* Daily log */}
 
         <Button
           title="Daily log"
           icon={BookOpen}
-          onPress={() => navigation.navigate("DailyLog")}
+          onPress={() =>
+            navigation.navigate("DailyLog", {
+              date: getTodayDate(),
+            })
+          }
         />
 
         {/* Today's overview */}
@@ -239,7 +252,7 @@ const styles = StyleSheet.create({
   },
 
   loadingTitle: {
-    fontFamily: fonts.headingBold,
+    fontFamily: fonts.heading,
     fontSize: fontSizes.display,
     marginTop: spacing.sm,
   },
