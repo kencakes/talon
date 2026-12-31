@@ -1,3 +1,4 @@
+import SeasonReport from '../components/statistics/SeasonReport';
 import PerformanceChart from '../components/statistics/PerformanceChart';
 import HuntingChart from '../components/statistics/HuntingChart';
 import FoodChart from '../components/statistics/FoodChart';
@@ -311,6 +312,16 @@ export default function StatisticsScreen() {
                     );
                   })}
                 </View>
+                {period === 'Season' && range.start && (
+                  <View style={panel}>
+                    <SeasonReport
+                      data={data}
+                      selected={selected}
+                      start={range.start}
+                      end={range.end}
+                    />
+                  </View>
+                )}
                 <View style={panel}>
                   <Text style={title}>Weight trend</Text>
                   <WeightChart
