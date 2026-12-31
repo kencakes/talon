@@ -21,6 +21,8 @@ import FeedingSection from "../components/dailyLog/FeedingSection";
 
 import HuntingSection from "../components/dailyLog/HuntingSection";
 
+import ObservationsSection from "../components/dailyLog/ObservationsSection";
+
 import { useTheme } from "../hooks/useTheme";
 import { useBirds } from "../hooks/useBirds";
 import { useDailyLog } from "../hooks/useDailyLog";
@@ -53,6 +55,8 @@ export default function DailyLogScreen({ route, navigation }: Props) {
 
   const [busy, setBusy] = useState(false);
 
+  // Select an available bird
+
   useEffect(() => {
     if (birds.length === 0) {
       return;
@@ -64,6 +68,8 @@ export default function DailyLogScreen({ route, navigation }: Props) {
       setSelectedBirdId(birds[0].id);
     }
   }, [birds, selectedBirdId]);
+
+  // Handle navigation from other screens
 
   useEffect(() => {
     if (!route.params) {
@@ -243,7 +249,13 @@ function DailyLogContent({ birdId, birds, date, onBusyChange }: ContentProps) {
         }}
       />
 
-      {/* Observations — Step 7E */}
+      {/* Observations */}
+
+      <ObservationsSection
+        birdId={birdId}
+        date={date}
+        onBusyChange={onBusyChange}
+      />
     </View>
   );
 }
