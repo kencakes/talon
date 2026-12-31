@@ -8,9 +8,14 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { StatusBar } from "expo-status-bar";
 
+import { Pressable } from "react-native";
+
+import { Pencil } from "lucide-react-native";
+
 import BottomTabNavigator from "./BottomTabNavigator";
 import SettingsScreen from "../screens/SettingsScreen";
 import BirdProfileScreen from "../screens/BirdProfileScreen";
+import EditBirdProfileScreen from "../screens/EditBirdProfileScreen";
 
 import type { RootStackParamList } from "./types";
 
@@ -72,8 +77,35 @@ export default function AppNavigator() {
         <Stack.Screen
           name="BirdProfile"
           component={BirdProfileScreen}
-          options={{
+          options={({ navigation, route }) => ({
             title: "Bird profile",
+
+            headerRight: () => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Edit bird profile"
+                hitSlop={12}
+                onPress={() =>
+                  navigation.navigate("EditBirdProfile", {
+                    birdId: route.params.birdId,
+                  })
+                }
+                style={{
+                  padding: 8,
+                  marginRight: 4,
+                }}
+              >
+                <Pencil size={21} strokeWidth={1.8} color={colors.primary} />
+              </Pressable>
+            ),
+          })}
+        />
+
+        <Stack.Screen
+          name="EditBirdProfile"
+          component={EditBirdProfileScreen}
+          options={{
+            title: "Edit profile",
           }}
         />
       </Stack.Navigator>

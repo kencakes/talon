@@ -25,6 +25,8 @@ export default function Screen({ children, scrollable = true }: Props) {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="on-drag"
         >
           {children}
         </ScrollView>
