@@ -15,6 +15,7 @@ import {
   Scale,
   NotebookPen,
   ChevronRight,
+  Pill,
 } from "lucide-react-native";
 
 import { format, parseISO, isValid } from "date-fns";
@@ -25,9 +26,13 @@ import Screen from "../components/ui/Screen";
 import SectionCard from "../components/ui/SectionCard";
 import InfoRow from "../components/ui/InfoRow";
 
+import DewormingBadge from "../components/birds/DewormingBadge";
+
 import { useTheme } from "../hooks/useTheme";
 
 import { useBirdProfile } from "../hooks/useBirdProfile";
+
+import { useDeworming } from "../hooks/useDeworming";
 
 import { formatBirdAge } from "../utils/formatBirdAge";
 
@@ -54,6 +59,14 @@ export default function BirdProfileScreen({ route, navigation }: Props) {
 
   const { bird, flyingWeight, loading, error, refresh } =
     useBirdProfile(birdId);
+
+  const {
+    latestRecord,
+    nextTreatmentDate,
+    treatmentStatus,
+    loading: dewormingLoading,
+    error: dewormingError,
+  } = useDeworming(birdId);
 
   if (loading) {
     return (
@@ -119,7 +132,7 @@ export default function BirdProfileScreen({ route, navigation }: Props) {
           )}
         </View>
 
-        {/* Bird information */}
+        {/* Bird identity */}
 
         <View style={styles.identity}>
           <Text style={[styles.name, { color: colors.primary }]}>
@@ -205,6 +218,64 @@ export default function BirdProfileScreen({ route, navigation }: Props) {
           ) : (
             <Text style={[styles.body, { color: colors.textSecondary }]}>
               No flying weight recorded yet.
+            </Text>
+          )}
+        </SectionCard>
+
+        {/* Deworming */}
+
+        <SectionCard
+          title="Deworming"
+          icon={Pill}
+          action={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Manage deworming"
+              hitSlop={12}
+              onPress={() =>
+                navigation.navigate("Deworming", {
+                  birdId: bird.id,
+                  birdName: bird.name,
+                })
+              }
+              style={styles.manageButton}
+            >
+              <Text style={[styles.manageText, { color: colors.primary }]}>
+                Manage
+              </Text>
+
+              <ChevronRight size={17} color={colors.primary} />
+            </Pressable>
+          }
+        >
+          {dewormingLoading ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : dewormingError ? (
+            <Text style={[styles.body, { color: colors.danger }]}>
+              {dewormingError}
+            </Text>
+          ) : latestRecord ? (
+            <View>
+              <InfoRow
+                label="Last treatment"
+                value={formatDate(latestRecord.date)}
+              />
+
+              <InfoRow label="Product" value={latestRecord.productName} />
+
+              <InfoRow
+                label="Next treatment"
+                value={formatDate(nextTreatmentDate)}
+                last
+              />
+
+              <View style={styles.badgeContainer}>
+                <DewormingBadge treatmentStatus={treatmentStatus} />
+              </View>
+            </View>
+          ) : (
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              No treatments recorded yet.
             </Text>
           )}
         </SectionCard>
@@ -316,6 +387,10 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.sm,
     lineHeight: 20,
     marginTop: spacing.xs,
+  },
+
+  badgeContainer: {
+    marginTop: spacing.sm,
   },
 
   body: {

@@ -22,4 +22,9 @@ export type RootStackParamList = {
     birdId: number;
     birdName: string;
   };
+
+  Deworming: {
+    birdId: number;
+    birdName: string;
+  };
 };

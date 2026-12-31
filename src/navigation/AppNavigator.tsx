@@ -18,6 +18,7 @@ import SettingsScreen from "../screens/SettingsScreen";
 import BirdProfileScreen from "../screens/BirdProfileScreen";
 import EditBirdProfileScreen from "../screens/EditBirdProfileScreen";
 import FlyingWeightScreen from "../screens/FlyingWeightScreen";
+import DewormingScreen from "../screens/DewormingScreen";
 
 import type { RootStackParamList } from "./types";
 
@@ -71,7 +72,9 @@ export default function AppNavigator() {
         <Stack.Screen
           name="MainTabs"
           component={BottomTabNavigator}
-          options={{ headerShown: false }}
+          options={{
+            headerShown: false,
+          }}
         />
 
         <Stack.Screen name="Settings" component={SettingsScreen} />
@@ -116,6 +119,14 @@ export default function AppNavigator() {
           component={FlyingWeightScreen}
           options={{
             title: "Flying weight",
+          }}
+        />
+
+        <Stack.Screen
+          name="Deworming"
+          component={DewormingScreen}
+          options={{
+            title: "Deworming",
           }}
         />
       </Stack.Navigator>
