@@ -1,5 +1,7 @@
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { SQLiteProvider } from "expo-sqlite";
+
 import {
   useFonts,
   Inter_400Regular,
@@ -16,6 +18,8 @@ import {
 import { ThemeProvider } from "./src/context/ThemeContext";
 
 import AppNavigator from "./src/navigation/AppNavigator";
+
+import { databaseName, initializeDatabase } from "./src/database/database";
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
@@ -38,7 +42,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AppNavigator />
+        <SQLiteProvider databaseName={databaseName} onInit={initializeDatabase}>
+          <AppNavigator />
+        </SQLiteProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
