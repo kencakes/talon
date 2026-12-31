@@ -9,4 +9,8 @@ export type BottomTabParamList = {
 export type RootStackParamList = {
   MainTabs: undefined;
   Settings: undefined;
+
+  BirdProfile: {
+    birdId: number;
+  };
 };

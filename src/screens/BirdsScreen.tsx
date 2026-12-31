@@ -6,6 +6,12 @@ import {
   Pressable,
 } from "react-native";
 
+import { useNavigation } from "@react-navigation/native";
+
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+
+import type { RootStackParamList } from "../navigation/types";
+
 import Screen from "../components/ui/Screen";
 
 import BirdCard from "../components/birds/BirdCard";
@@ -19,6 +25,9 @@ import { spacing } from "../theme/spacing";
 
 export default function BirdsScreen() {
   const { colors } = useTheme();
+
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const { birds, loading, error, refresh } = useBirds();
 
@@ -55,7 +64,15 @@ export default function BirdsScreen() {
       {!loading && !error && (
         <View style={styles.birdList}>
           {birds.map((bird) => (
-            <BirdCard key={bird.id} bird={bird} />
+            <BirdCard
+              key={bird.id}
+              bird={bird}
+              onPress={() =>
+                navigation.navigate("BirdProfile", {
+                  birdId: bird.id,
+                })
+              }
+            />
           ))}
 
           {birds.length === 0 && (

@@ -10,6 +10,7 @@ import { StatusBar } from "expo-status-bar";
 
 import BottomTabNavigator from "./BottomTabNavigator";
 import SettingsScreen from "../screens/SettingsScreen";
+import BirdProfileScreen from "../screens/BirdProfileScreen";
 
 import type { RootStackParamList } from "./types";
 
@@ -67,6 +68,14 @@ export default function AppNavigator() {
         />
 
         <Stack.Screen name="Settings" component={SettingsScreen} />
+
+        <Stack.Screen
+          name="BirdProfile"
+          component={BirdProfileScreen}
+          options={{
+            title: "Bird profile",
+          }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );
