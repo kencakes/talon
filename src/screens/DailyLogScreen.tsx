@@ -15,6 +15,8 @@ import DateSelector from "../components/dailyLog/DateSelector";
 
 import WeighingSection from "../components/dailyLog/WeighingSection";
 
+import FeedingSection from "../components/dailyLog/FeedingSection";
+
 import { useTheme } from "../hooks/useTheme";
 import { useBirds } from "../hooks/useBirds";
 import { useDailyLog } from "../hooks/useDailyLog";
@@ -47,8 +49,6 @@ export default function DailyLogScreen({ route, navigation }: Props) {
 
   const [busy, setBusy] = useState(false);
 
-  // Select the first available bird
-
   useEffect(() => {
     if (birds.length === 0) {
       return;
@@ -60,8 +60,6 @@ export default function DailyLogScreen({ route, navigation }: Props) {
       setSelectedBirdId(birds[0].id);
     }
   }, [birds, selectedBirdId]);
-
-  // Handle navigation from the dashboard
 
   useEffect(() => {
     if (!route.params) {
@@ -128,7 +126,7 @@ export default function DailyLogScreen({ route, navigation }: Props) {
           </Text>
         </View>
 
-        {/* Select bird */}
+        {/* Bird selection */}
 
         <BirdSelector
           birds={birds}
@@ -137,15 +135,13 @@ export default function DailyLogScreen({ route, navigation }: Props) {
           disabled={busy}
         />
 
-        {/* Select date */}
+        {/* Date selection */}
 
         <DateSelector
           date={selectedDate}
           onChange={setSelectedDate}
           disabled={busy}
         />
-
-        {/* Daily records */}
 
         {selectedBird ? (
           <DailyLogContent
@@ -192,41 +188,33 @@ function DailyLogContent({ birdId, date, onBusyChange }: ContentProps) {
     refresh,
   } = useDailyLog(birdId, date);
 
-  if (loading) {
-    return (
-      <ActivityIndicator
-        size="large"
-        color={colors.primary}
-        style={styles.loader}
-      />
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.container}>
-        <Text style={[styles.body, { color: colors.danger }]}>{error}</Text>
-
-        <Button title="Try again" onPress={refresh} />
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
       {/* Weighing */}
 
-      <WeighingSection
-        birdId={birdId}
-        date={date}
-        weighings={weighings}
-        yesterdayWeight={yesterdayWeighing?.weight ?? null}
-        flyingWeight={flyingWeight?.weight ?? null}
-        onSaved={refresh}
-        onBusyChange={onBusyChange}
-      />
+      {loading ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : error ? (
+        <View style={styles.container}>
+          <Text style={[styles.body, { color: colors.danger }]}>{error}</Text>
 
-      {/* Feeding — Step 7C */}
+          <Button title="Try again" onPress={refresh} />
+        </View>
+      ) : (
+        <WeighingSection
+          birdId={birdId}
+          date={date}
+          weighings={weighings}
+          yesterdayWeight={yesterdayWeighing?.weight ?? null}
+          flyingWeight={flyingWeight?.weight ?? null}
+          onSaved={refresh}
+          onBusyChange={onBusyChange}
+        />
+      )}
+
+      {/* Feeding */}
+
+      <FeedingSection birdId={birdId} date={date} onBusyChange={onBusyChange} />
 
       {/* Hunting — Step 7D */}
 
