@@ -1,3 +1,4 @@
+import { SeasonSettings } from '../components/SeasonEditor';
 import QuarrySettings from './QuarrySettings';
 import FoodSettings from './FoodSettings';
 import Button from '../components/ui/Button';
@@ -81,6 +82,7 @@ export default function AppearanceSettings({
           <FoodSettings back={() => setPage('main')} />
         ) : (
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
               width: '100%',
               maxWidth: 600,
@@ -225,6 +227,7 @@ export default function AppearanceSettings({
                 onPress={() => setPage('quarry')}
               />
             </View>
+            <SeasonSettings />
           </ScrollView>
         )}
       </SafeAreaView>

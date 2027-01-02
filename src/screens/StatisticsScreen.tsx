@@ -6,16 +6,15 @@ import WeightChart from '../components/statistics/WeightChart';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   AppState,
   Pressable,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
-import Storage from 'expo-sqlite/kv-store';
+import { useSeason } from '../services/seasonPreference';
+import SeasonEditor from '../components/SeasonEditor';
 import { format, parseISO } from 'date-fns';
 import Screen from '../components/ui/Screen';
 import Button from '../components/ui/Button';
@@ -25,9 +24,7 @@ import {
   dayKey,
   rangeFor,
   periods,
-  validSeason,
   type Period,
-  type Season,
 } from '../utils/statisticsRange';
 import {
   readStatistics,
@@ -35,33 +32,20 @@ import {
   type StatsData,
 } from '../services/statisticsService';
 
-const SEASON_KEY = 'talon.stats.season.v1';
 const todayKey = () => dayKey(new Date());
 const display = (key: string) => format(parseISO(key), 'd MMM yyyy');
-const short = (key: string) => format(parseISO(key), 'dd/MM/yyyy');
-const inputKey = (text: string) => text.trim().split('/').reverse().join('-');
 const number = (n: number) => String(Number(n.toFixed(1)));
 const grams = (n: number | null) => (n === null ? '—' : number(n) + ' g');
-const initial = { start: '', end: '' };
-function savedSeason() {
-  try {
-    const raw = Storage.getItemSync(SEASON_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && validSeason(parsed)) return parsed as Season;
-    }
-  } catch {
-    /* The date controls remain usable if preferences are unavailable. */
-  }
-  return null;
-}
 export default function StatisticsScreen() {
   const db = useSQLiteContext();
   const { colors: c, isDark } = useTheme();
   const [today, setToday] = useState(todayKey);
   const [period, setPeriod] = useState<Period>('30D');
-  const [season, setSeason] = useState<Season | null>(savedSeason);
-  const [draft, setDraft] = useState<Season | null>(null);
+  const season = useSeason();
+  const [draft, setDraft] = useState(false);
+  useEffect(() => {
+    setDraft(false);
+  }, [season]);
   const [bird, setBird] = useState<number | null>(null);
   const [result, setResult] = useState<{ key: string; data: StatsData } | null>(
     null,
@@ -104,27 +88,7 @@ export default function StatisticsScreen() {
     }, [db, start, end, key, retry]),
   );
   function edit() {
-    setDraft(
-      season ? { start: short(season.start), end: short(season.end) } : initial,
-    );
-  }
-  function apply() {
-    if (!draft) return;
-    const next = { start: inputKey(draft.start), end: inputKey(draft.end) };
-    if (!validSeason(next) || next.start > today) {
-      Alert.alert(
-        'Check your season dates',
-        'Use DD/MM/YYYY. Start on or before today and end on or after the start.',
-      );
-      return;
-    }
-    try {
-      Storage.setItemSync(SEASON_KEY, JSON.stringify(next));
-    } catch {
-      Alert.alert('Season applied for this session only.');
-    }
-    setSeason(next);
-    setDraft(null);
+    setDraft(true);
   }
   const data = result?.key === key ? result.data : null;
   const selected = data?.birds.some((b) => b.id === bird) ? bird : null;
@@ -179,7 +143,7 @@ export default function StatisticsScreen() {
               onPress={() => {
                 setPeriod(p);
                 if (p === 'Season' && !season) edit();
-                else setDraft(null);
+                else setDraft(false);
               }}
               style={{
                 minWidth: '30%',
@@ -207,53 +171,14 @@ export default function StatisticsScreen() {
         </View>
         {period === 'Season' &&
           (draft ? (
-            <View style={panel}>
-              <Text style={title}>Season dates</Text>
-              <Text style={muted}>
-                Both dates are included. An ongoing season shows records through
-                today.
-              </Text>
-              {(['start', 'end'] as const).map((field) => (
-                <View key={field} style={{ gap: 4 }}>
-                  <Text style={body}>
-                    {field === 'start' ? 'Start date' : 'End date'}
-                  </Text>
-                  <TextInput
-                    value={draft[field]}
-                    accessibilityLabel={field + ' date'}
-                    maxLength={10}
-                    placeholder="DD/MM/YYYY"
-                    placeholderTextColor={c.textSecondary}
-                    keyboardType="number-pad"
-                    onChangeText={(value) => {
-                      const digits = value.replace(/\D/g, '').slice(0, 8);
-                      const parts = [
-                        digits.slice(0, 2),
-                        digits.slice(2, 4),
-                        digits.slice(4),
-                      ].filter(Boolean);
-                      setDraft({ ...draft, [field]: parts.join('/') });
-                    }}
-                    style={{
-                      ...body,
-                      padding: 12,
-                      borderColor: c.border,
-                      borderWidth: 1,
-                      borderRadius: 12,
-                    }}
-                  />
-                </View>
-              ))}
-              <Button title="Apply season" onPress={apply} />
-              <Button
-                title="Cancel"
-                variant="secondary"
-                onPress={() => {
-                  setDraft(null);
-                  if (!season) setPeriod('30D');
-                }}
-              />
-            </View>
+            <SeasonEditor
+              season={season}
+              done={() => setDraft(false)}
+              cancel={() => {
+                setDraft(false);
+                if (!season) setPeriod('30D');
+              }}
+            />
           ) : (
             <Button
               title={season ? 'Change season dates' : 'Choose season dates'}
