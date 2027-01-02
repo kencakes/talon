@@ -1,3 +1,4 @@
+import BackupSettings from './BackupSettings';
 import { SeasonSettings } from '../components/SeasonEditor';
 import QuarrySettings from './QuarrySettings';
 import FoodSettings from './FoodSettings';
@@ -49,7 +50,10 @@ export default function AppearanceSettings({
   close: () => void;
 }) {
   const { colors: c, isDark } = useTheme();
-  const [page, setPage] = useState<'main' | 'foods' | 'quarry'>('main');
+  const [locked, lock] = useState(false);
+  const [page, setPage] = useState<'main' | 'foods' | 'quarry' | 'backup'>(
+    'main',
+  );
   const [selected, setSelected] = useState(preference);
   function select(mode: Preference) {
     try {
@@ -72,11 +76,21 @@ export default function AppearanceSettings({
     <Modal
       visible={visible}
       animationType="slide"
-      onRequestClose={page !== 'main' ? () => setPage('main') : close}
+      onRequestClose={
+        locked ? () => {} : page !== 'main' ? () => setPage('main') : close
+      }
       onShow={() => setSelected(preference())}
     >
       <SafeAreaView style={{ flex: 1, backgroundColor: c.surface }}>
-        {page === 'quarry' ? (
+        {page === 'backup' ? (
+          <BackupSettings
+            lock={lock}
+            back={() => {
+              setSelected(preference());
+              setPage('main');
+            }}
+          />
+        ) : page === 'quarry' ? (
           <QuarrySettings back={() => setPage('main')} />
         ) : page === 'foods' ? (
           <FoodSettings back={() => setPage('main')} />
@@ -227,6 +241,11 @@ export default function AppearanceSettings({
                 onPress={() => setPage('quarry')}
               />
             </View>
+            <Button
+              title="Backups and restore"
+              variant="secondary"
+              onPress={() => setPage('backup')}
+            />
             <SeasonSettings />
           </ScrollView>
         )}
