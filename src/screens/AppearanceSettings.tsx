@@ -1,3 +1,4 @@
+import QuarrySettings from './QuarrySettings';
 import FoodSettings from './FoodSettings';
 import Button from '../components/ui/Button';
 import { useState } from 'react';
@@ -47,7 +48,7 @@ export default function AppearanceSettings({
   close: () => void;
 }) {
   const { colors: c, isDark } = useTheme();
-  const [foods, setFoods] = useState(false);
+  const [page, setPage] = useState<'main' | 'foods' | 'quarry'>('main');
   const [selected, setSelected] = useState(preference);
   function select(mode: Preference) {
     try {
@@ -70,12 +71,14 @@ export default function AppearanceSettings({
     <Modal
       visible={visible}
       animationType="slide"
-      onRequestClose={foods ? () => setFoods(false) : close}
+      onRequestClose={page !== 'main' ? () => setPage('main') : close}
       onShow={() => setSelected(preference())}
     >
       <SafeAreaView style={{ flex: 1, backgroundColor: c.surface }}>
-        {foods ? (
-          <FoodSettings back={() => setFoods(false)} />
+        {page === 'quarry' ? (
+          <QuarrySettings back={() => setPage('main')} />
+        ) : page === 'foods' ? (
+          <FoodSettings back={() => setPage('main')} />
         ) : (
           <ScrollView
             contentContainerStyle={{
@@ -209,12 +212,17 @@ export default function AppearanceSettings({
                 Daily log
               </Text>
               <Text style={small}>
-                Choose the foods you offer and how you measure them.
+                Manage the foods and quarry species in your daily log.
               </Text>
               <Button
                 title="Manage food types"
                 variant="secondary"
-                onPress={() => setFoods(true)}
+                onPress={() => setPage('foods')}
+              />
+              <Button
+                title="Manage quarry species"
+                variant="secondary"
+                onPress={() => setPage('quarry')}
               />
             </View>
           </ScrollView>
