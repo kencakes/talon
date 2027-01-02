@@ -4,17 +4,16 @@
     "slug": "talon",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/talon/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/talon/foreground.png",
+        "backgroundColor": "#FAF6ED",
+        "monochromeImage": "./assets/talon/monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -25,7 +24,20 @@
       "expo-font",
       "expo-sqlite",
       "expo-sharing",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/talon/splash.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#FAF6ED",
+          "dark": {
+            "image": "./assets/talon/splash.png",
+            "backgroundColor": "#142E24"
+          }
+        }
+      ]
     ]
   }
 }
