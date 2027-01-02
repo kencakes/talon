@@ -40,6 +40,12 @@
           }
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "bf177ff8-f36f-4ffd-bdde-4e46b71758c8"
+      }
+    },
+    "owner": "kencakes"
   }
 }

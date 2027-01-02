@@ -13,22 +13,29 @@ type Props = {
 
 export default function DashboardHeader({ date }: Props) {
   const [visible, setVisible] = useState(false);
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
 
+  const rule = [styles.rule, { backgroundColor: isDark ? '#D8A582' : '#A5785C' }];
   return (
     <View style={styles.header}>
-      <Image
-        accessible={false}
-        source={require('../../../assets/illustrations/talon-header.png')}
-        resizeMode="contain"
-        style={styles.art}
-      />
-      <Text
-        accessibilityRole="header"
-        style={[styles.title, { color: colors.primary }]}
-      >
-        Talon
-      </Text>
+      <View style={styles.artFrame}>
+        <Image
+          accessible={false}
+          source={require('../../../assets/illustrations/talon-header.png')}
+          resizeMode="contain"
+          style={styles.art}
+        />
+      </View>
+      <View style={styles.titleRow}>
+        <View style={rule} />
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: colors.primary }]}
+        >
+          Talon
+        </Text>
+        <View style={rule} />
+      </View>
       <Text style={[styles.date, { color: colors.textSecondary }]}>
         {format(parseISO(date), 'EEEE, d MMMM yyyy').toUpperCase()}
       </Text>
@@ -59,9 +66,18 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     alignSelf: 'center',
   },
-  art: { width: '100%', aspectRatio: 3 },
+  artFrame: { width: '100%', maxWidth: 315, height: 105, overflow: 'hidden' },
+  art: { width: '100%', height: '100%' },
+  titleRow: {
+    marginTop: -21,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    maxWidth: '100%',
+  },
+  rule: { width: 30, height: 0.75, flexShrink: 1 },
   title: {
-    marginTop: -32,
     fontFamily: fonts.headingBold,
     fontSize: 44,
     letterSpacing: -1,

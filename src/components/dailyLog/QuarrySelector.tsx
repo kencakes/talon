@@ -1,28 +1,28 @@
-import FoodIllustration from "../FoodIllustration";
-import { getFoodIllustration } from "../../utils/formatFood";
-import { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSQLiteContext } from "expo-sqlite";
-import { Check, Minus, Plus } from "lucide-react-native";
-import { useTheme } from "../../hooks/useTheme";
-import { fonts } from "../../theme/typography";
-import { createQuarrySpecies } from "../../services/quarryService";
-import type { QuarrySpecies } from "../../types";
-import FormInput from "../ui/FormInput";
-import Button from "../ui/Button";
+import FoodIllustration from '../FoodIllustration';
+import { getFoodIllustration } from '../../utils/formatFood';
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { Check, Minus, Plus } from 'lucide-react-native';
+import { useTheme } from '../../hooks/useTheme';
+import { fonts } from '../../theme/typography';
+import { createQuarrySpecies } from '../../services/quarryService';
+import type { QuarrySpecies } from '../../types';
+import FormInput from '../ui/FormInput';
+import Button from '../ui/Button';
 
 const names = [
-  "rabbit",
-  "hare",
-  "pheasant",
-  "pigeon",
-  "crow",
-  "magpie",
-  "duck",
+  'rabbit',
+  'hare',
+  'pheasant',
+  'pigeon',
+  'crow',
+  'magpie',
+  'duck',
 ];
 function cell(name: string) {
   const key = name.trim().toLowerCase();
-  if (key === "wood pigeon" || key === "woodpigeon") return 3;
+  if (key === 'wood pigeon' || key === 'woodpigeon') return 3;
   const index = names.indexOf(key);
   return index < 0 ? 7 : index;
 }
@@ -35,17 +35,17 @@ export function QuarryIllustration({
   size?: number;
 }) {
   const animal = getFoodIllustration(name);
-  if (animal === "mouse" || animal === "rat" || animal === "frog")
+  if (animal === 'mouse' || animal === 'rat' || animal === 'frog')
     return <FoodIllustration food={animal} size={size} />;
   const index = cell(name);
   return (
-    <View style={{ width: size, height: size, overflow: "hidden" }}>
+    <View style={{ width: size, height: size, overflow: 'hidden' }}>
       <Image
         accessible={false}
-        source={require("../../../assets/illustrations/quarry.png")}
+        source={require('../../../assets/illustrations/quarry.png')}
         resizeMode="stretch"
         style={{
-          position: "absolute",
+          position: 'absolute',
           width: size * 4,
           height: size * 2,
           left: -(index % 4) * size,
@@ -78,26 +78,26 @@ export default function QuarrySelector({
   const { colors } = useTheme();
   const db = useSQLiteContext();
   const [adding, setAdding] = useState(false);
-  const [name, setName] = useState("");
+  const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const locked = disabled || saving;
 
   async function addSpecies() {
     if (!name.trim() || locked) return;
     setSaving(true);
-    setError("");
+    setError('');
     try {
       const id = await createQuarrySpecies(db, {
         name: name.trim(),
         isActive: true,
       });
       onSelect(id);
-      setName("");
+      setName('');
       setAdding(false);
       await onSpeciesAdded();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to add species.");
+      setError(e instanceof Error ? e.message : 'Unable to add species.');
     } finally {
       setSaving(false);
     }
@@ -112,12 +112,12 @@ export default function QuarrySelector({
           const active = item ? !adding && item.id === selectedId : adding;
           return (
             <Pressable
-              key={item?.id ?? "other"}
-              accessibilityRole={item ? "radio" : "button"}
+              key={item?.id ?? 'other'}
+              accessibilityRole={item ? 'radio' : 'button'}
               accessibilityState={{ selected: active, disabled: locked }}
               disabled={locked}
               onPress={() => {
-                setError("");
+                setError('');
                 setAdding(!item);
                 if (item) onSelect(item.id);
               }}
@@ -134,9 +134,9 @@ export default function QuarrySelector({
               {active && (
                 <Check size={15} color={colors.primary} style={s.tick} />
               )}
-              <QuarryIllustration name={item?.name ?? "Other"} />
+              <QuarryIllustration name={item?.name ?? 'Other'} />
               <Text style={[s.label, { color: colors.text }]}>
-                {item?.name ?? "Other"}
+                {item?.name ?? 'Other'}
               </Text>
             </Pressable>
           );
@@ -150,7 +150,7 @@ export default function QuarrySelector({
             value={name}
             onChangeText={(value) => {
               setName(value);
-              setError("");
+              setError('');
             }}
             editable={!locked}
             error={error}
@@ -215,36 +215,37 @@ export default function QuarrySelector({
 const s = StyleSheet.create({
   title: { fontFamily: fonts.heading, fontSize: 19 },
   grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-start',
+    columnGap: '2%',
     rowGap: 10,
   },
   tile: {
-    width: "31.5%",
+    width: '32%',
     minHeight: 110,
     borderWidth: 1,
     borderRadius: 14,
     padding: 4,
     paddingTop: 16,
     paddingBottom: 10,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
   },
-  tick: { position: "absolute", right: 5, top: 4 },
-  label: { fontFamily: fonts.medium, fontSize: 12, textAlign: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: 10 },
+  tick: { position: 'absolute', right: 5, top: 4 },
+  label: { fontFamily: fonts.medium, fontSize: 12, textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   control: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   count: {
     minWidth: 28,
-    textAlign: "center",
+    textAlign: 'center',
     fontFamily: fonts.semiBold,
     fontSize: 19,
   },
