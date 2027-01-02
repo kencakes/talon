@@ -15,7 +15,9 @@
         "backgroundColor": "#FAF6ED",
         "monochromeImage": "./assets/talon/monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.kencakes.talon",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"

@@ -1,0 +1,10 @@
+{
+  "build": {
+    "talon-apk": {
+      "android": {
+        "buildType": "apk"
+      },
+      "distribution": "internal"
+    }
+  }
+}
