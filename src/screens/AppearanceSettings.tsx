@@ -1,3 +1,5 @@
+import FoodSettings from './FoodSettings';
+import Button from '../components/ui/Button';
 import { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -45,6 +47,7 @@ export default function AppearanceSettings({
   close: () => void;
 }) {
   const { colors: c, isDark } = useTheme();
+  const [foods, setFoods] = useState(false);
   const [selected, setSelected] = useState(preference);
   function select(mode: Preference) {
     try {
@@ -67,119 +70,155 @@ export default function AppearanceSettings({
     <Modal
       visible={visible}
       animationType="slide"
-      onRequestClose={close}
+      onRequestClose={foods ? () => setFoods(false) : close}
       onShow={() => setSelected(preference())}
     >
       <SafeAreaView style={{ flex: 1, backgroundColor: c.surface }}>
-        <ScrollView
-          contentContainerStyle={{
-            width: '100%',
-            maxWidth: 600,
-            alignSelf: 'center',
-            paddingHorizontal: 22,
-            paddingBottom: 40,
-            gap: 16,
-          }}
-        >
-          <Pressable
-            onPress={close}
-            accessibilityRole="button"
-            accessibilityLabel="Back to dashboard"
-            style={{
-              alignSelf: 'flex-start',
-              flexDirection: 'row',
-              alignItems: 'center',
-              minHeight: 48,
-              gap: 4,
+        {foods ? (
+          <FoodSettings back={() => setFoods(false)} />
+        ) : (
+          <ScrollView
+            contentContainerStyle={{
+              width: '100%',
+              maxWidth: 600,
+              alignSelf: 'center',
+              paddingHorizontal: 22,
+              paddingBottom: 40,
+              gap: 16,
             }}
           >
-            <ChevronLeft size={20} color={c.primary} />
-            <Text
+            <Pressable
+              onPress={close}
+              accessibilityRole="button"
+              accessibilityLabel="Back to dashboard"
               style={{
-                fontFamily: fonts.semiBold,
-                fontSize: 16,
+                alignSelf: 'flex-start',
+                flexDirection: 'row',
+                alignItems: 'center',
+                minHeight: 48,
+                gap: 4,
+              }}
+            >
+              <ChevronLeft size={20} color={c.primary} />
+              <Text
+                style={{
+                  fontFamily: fonts.semiBold,
+                  fontSize: 16,
+                  color: c.primary,
+                }}
+              >
+                Home
+              </Text>
+            </Pressable>
+            <Text
+              accessibilityRole="header"
+              style={{
+                fontFamily: fonts.headingBold,
+                fontSize: 36,
                 color: c.primary,
               }}
             >
-              Home
+              Settings
             </Text>
-          </Pressable>
-          <Text
-            accessibilityRole="header"
-            style={{
-              fontFamily: fonts.headingBold,
-              fontSize: 36,
-              color: c.primary,
-            }}
-          >
-            Settings
-          </Text>
-          <View style={{ gap: 6 }}>
-            <Text
-              accessibilityRole="header"
-              style={{ fontFamily: fonts.heading, fontSize: 23, color: c.text }}
-            >
-              Appearance
-            </Text>
-            <Text style={small}>Choose how Talon looks on this phone.</Text>
-          </View>
-          <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-            {choices.map(({ id, label, note, Icon }) => {
-              const active = id === selected;
-              return (
-                <Pressable
-                  key={id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  accessibilityLabel={label + '. ' + note}
-                  onPress={() => select(id)}
-                  style={({ pressed }) => ({
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: 16,
-                    borderWidth: 1,
-                    borderRadius: 18,
-                    borderColor: active ? c.primary : c.border,
-                    backgroundColor: active ? c.primaryLight : c.surface,
-                    opacity: pressed ? 0.75 : 1,
-                  })}
-                >
-                  <Icon size={23} color={c.primary} />
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text
+            <View style={{ gap: 6 }}>
+              <Text
+                accessibilityRole="header"
+                style={{
+                  fontFamily: fonts.heading,
+                  fontSize: 23,
+                  color: c.text,
+                }}
+              >
+                Appearance
+              </Text>
+              <Text style={small}>Choose how Talon looks on this phone.</Text>
+            </View>
+            <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+              {choices.map(({ id, label, note, Icon }) => {
+                const active = id === selected;
+                return (
+                  <Pressable
+                    key={id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
+                    accessibilityLabel={label + '. ' + note}
+                    onPress={() => select(id)}
+                    style={({ pressed }) => ({
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: 16,
+                      borderWidth: 1,
+                      borderRadius: 18,
+                      borderColor: active ? c.primary : c.border,
+                      backgroundColor: active ? c.primaryLight : c.surface,
+                      opacity: pressed ? 0.75 : 1,
+                    })}
+                  >
+                    <Icon size={23} color={c.primary} />
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Text
+                        style={{
+                          fontFamily: fonts.semiBold,
+                          fontSize: 17,
+                          color: c.text,
+                        }}
+                      >
+                        {label}
+                      </Text>
+                      <Text style={small}>{note}</Text>
+                    </View>
+                    <View
                       style={{
-                        fontFamily: fonts.semiBold,
-                        fontSize: 17,
-                        color: c.text,
+                        width: 24,
+                        height: 24,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: active ? c.primary : c.border,
+                        backgroundColor: active ? c.primary : c.surface,
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
-                      {label}
-                    </Text>
-                    <Text style={small}>{note}</Text>
-                  </View>
-                  <View
-                    style={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: 12,
-                      borderWidth: 1,
-                      borderColor: active ? c.primary : c.border,
-                      backgroundColor: active ? c.primary : c.surface,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {active && <Check size={16} color={c.primaryForeground} />}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text accessibilityLiveRegion="polite" style={small}>
-            Current appearance · {isDark ? 'Dark' : 'Light'}
-          </Text>
-        </ScrollView>
+                      {active && (
+                        <Check size={16} color={c.primaryForeground} />
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text accessibilityLiveRegion="polite" style={small}>
+              Current appearance · {isDark ? 'Dark' : 'Light'}
+            </Text>
+            <View
+              style={{
+                borderTopWidth: 1,
+                borderColor: c.border,
+                paddingTop: 18,
+                gap: 8,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: fonts.heading,
+                  fontSize: 23,
+                  color: c.text,
+                }}
+              >
+                Daily log
+              </Text>
+              <Text style={small}>
+                Choose the foods you offer and how you measure them.
+              </Text>
+              <Button
+                title="Manage food types"
+                variant="secondary"
+                onPress={() => setFoods(true)}
+              />
+            </View>
+          </ScrollView>
+        )}
       </SafeAreaView>
     </Modal>
   );
